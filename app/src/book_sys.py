@@ -526,7 +526,9 @@ class BooksHandler:
         self.default_shelf = DefaultShelf("All", self)
         self.default_book = Book(title="DefaultBook")
 
-    def sort_by_creation_date(self, items: ItemsList, reverse: bool = False):
+    def sort_by_creation_date(
+        self, items: ItemsList | BooksList | ShelvesList, reverse: bool = False
+    ) -> ItemsList | BooksList | ShelvesList:
         """
         Sort `items` by creation date (least to most recent)
 
@@ -537,7 +539,9 @@ class BooksHandler:
         """
         return sorted(items, key=operator.attrgetter("creation_date"), reverse=reverse)
 
-    def sort_by_titles(self, items: ItemsList, reverse: bool = False):
+    def sort_by_titles(
+        self, items: ItemsList | BooksList | ShelvesList, reverse: bool = False
+    ) -> ItemsList | BooksList | ShelvesList:
         """
         Sort a list of books/shelves by their titles
 
