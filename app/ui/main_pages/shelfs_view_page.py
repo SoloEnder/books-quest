@@ -90,6 +90,7 @@ class ShelfsViewPage(base_page.BasePage):
         self.sort_shelves_dropdown.setCurrentIndex(2)
         self.sort_shelves_dropdown.currentIndexChanged.connect(self.__sort_shelves)
 
+        self.shelves = list(self.books.books_handler.shelves.values())  # The shelves
         # Shelfs pages widgets handler
         self.pages_view_handler = my_widgets_pagination_view.MyWidgetsPaginationView(
             parent=self,
@@ -139,32 +140,32 @@ class ShelfsViewPage(base_page.BasePage):
 
         if sort_option == SortsOptions.NAME_AZ:
             self.logger.info("Sorting shelves by title (A-Z)...")
-            sorted_shelves = self.books.books_handler.sort_by_titles(
-                list(self.books.books_handler.shelves.values())
-            )
+            sorted_shelves = self.books.books_handler.sort_by_titles(self.shelves)
 
         elif sort_option == SortsOptions.NAME_ZA:
             self.logger.info("Sorting shelves by title (Z-A)...")
             sorted_shelves = self.books.books_handler.sort_by_titles(
-                list(self.books.books_handler.shelves.values()), reverse=True
+                self.shelves, reverse=True
             )
 
         elif sort_option == SortsOptions.MOST_RECENT:
             self.logger.info("Sorting shelf content by most recent...")
             sorted_shelves = self.books.books_handler.sort_by_creation_date(
-                list(self.books.books_handler.shelves.values()), reverse=True
+                self.shelves, reverse=True
             )
 
         elif sort_option == SortsOptions.LEAST_RECENT:
             self.logger.info("Sorting shelf content by least recent...")
             sorted_shelves = self.books.books_handler.sort_by_creation_date(
-                list(self.books.books_handler.shelves.values())
+                self.shelves
             )
 
         else:
             self.logger.error(f"Got unexpected sort option '{sort_option}'")
 
-        shelves_widgets = self.create_shelves_widgets(sorted_shelves)
+        self.shelves = sorted_shelves
+
+        shelves_widgets = self.create_shelves_widgets(self.shelves)
 
         # -- This will ensure that the default shelf is always the last element
         self.logger.debug("Correcting DefaultShelf position...")
@@ -198,15 +199,9 @@ class ShelfsViewPage(base_page.BasePage):
             self.logger.info(
                 f"Found {len(matches)} shelfs which matches with the query"
             )
+            self.shelves = matches
+            self.sort_shelves()
 
-            if matches:
-                self.research_result_widgets = self.create_shelves_widgets(
-                    matches, False
-                )
-                self.pages_view_handler.widgets = self.research_result_widgets.copy()
-
-            else:
-                self.pages_view_handler.widgets = []
             self.qt_signals.emit_signal("edit_progress_msg", " ")
 
     @QtCore.Slot()
@@ -217,10 +212,8 @@ class ShelfsViewPage(base_page.BasePage):
                 if shiboken6.isValid(widget):
                     widget.deleteLater()
 
-            self.shelves_widgets = self.create_shelves_widgets(
-                list(self.books.books_handler.shelves.values())
-            )
-            self.pages_view_handler.widgets = self.shelves_widgets
+            self.shelves = list(self.books.books_handler.shelves.values())
+            self.sort_shelves()
 
             for widget in self.research_result_widgets:
                 widget.deleteLater()
