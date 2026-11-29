@@ -40,6 +40,8 @@ class ShelfDetailsPage(base_page.BasePage):
             else self.books.books_handler.shelves[str(shelf_id)]
         )  # Getting the shelf object
 
+        self.books_search_result: book_sys.BooksList = []  # Used to store search results
+        self.shelves_search_result: book_sys.ShelvesList = []  # Used to store search results
         # logger
         self.logger = logging.getLogger(__name__)
 
@@ -167,35 +169,36 @@ class ShelfDetailsPage(base_page.BasePage):
         sort_option = sort_option or self.sort_items_dropdown.currentData()
         sorted_items = []
         self.logger.debug(f"{sort_option=}")
+        items_to_sort = (
+            self.books_search_result + self.shelves_search_result
+            or self.shelf.books + self.shelf.children_shelves
+        )  # Use search result or shelf shelves and books
 
         if sort_option == SortsOptions.NAME_AZ:
             self.logger.info("Sorting shelf content by title (A-Z)...")
-            sorted_items = self.books.books_handler.sort_by_titles(
-                self.shelf.books + self.shelf.children_shelves
-            )
+            sorted_items = self.books.books_handler.sort_by_titles(items_to_sort)
 
         elif sort_option == SortsOptions.NAME_ZA:
             self.logger.info("Sorting shelf content by title (Z-A)...")
             sorted_items = self.books.books_handler.sort_by_titles(
-                self.shelf.books + self.shelf.children_shelves, reverse=True
+                items_to_sort, reverse=True
             )
 
         elif sort_option == SortsOptions.MOST_RECENT:
             self.logger.info("Sorting shelf content by most recent...")
             sorted_items = self.books.books_handler.sort_by_creation_date(
-                self.shelf.books + self.shelf.children_shelves, reverse=True
+                items_to_sort, reverse=True
             )
 
         elif sort_option == SortsOptions.LEAST_RECENT:
             self.logger.info("Sorting shelf content by least recent...")
-            sorted_items = self.books.books_handler.sort_by_creation_date(
-                self.shelf.books + self.shelf.children_shelves
-            )
+            sorted_items = self.books.books_handler.sort_by_creation_date(items_to_sort)
 
         else:
             self.logger.error(f"Got unexpected sort option '{sort_option}'")
+        self.shelf_children_items = sorted_items
 
-        items_widgets = self.create_children_widgets(sorted_items, [])
+        items_widgets = self.create_children_widgets(sorted_items, [])  # type: ignore
         self.widgets_pagination_view_handler.widgets = items_widgets
 
     def create_children_widgets(
@@ -247,23 +250,19 @@ class ShelfDetailsPage(base_page.BasePage):
             self.qt_signals.emit_signal(
                 "edit_progress_msg", self.langs.tr("shared.msg.search_in_progress")
             )
-            books_matches = self.books.books_handler.get_obj(
+            self.books_search_result = self.books.books_handler.get_obj(
                 self.shelf.books, title=(given_input, False, False)
             )
-            shelves_matches = self.books.books_handler.get_obj(
+            self.shelves_search_result = self.books.books_handler.get_obj(
                 self.shelf.children_shelves, title=(given_input, False, False)
             )
+            print(f"{self.shelves_search_result=} after search")
             self.logger.info(
-                f"Found {len(books_matches)} books and {len(shelves_matches)} shelves which matches with the query"
+                f"Found {len(self.books_search_result)} books and {len(self.shelves_search_result)} shelves which matches with the query"
             )
 
-            if books_matches or shelves_matches:
-                self.research_result_widgets = self.create_children_widgets(
-                    books_matches, shelves_matches
-                )
-                self.widgets_pagination_view_handler.widgets = (
-                    self.research_result_widgets.copy()
-                )
+            if self.books_search_result or self.shelves_search_result:
+                self.sort_items()
 
             else:
                 self.widgets_pagination_view_handler.widgets = []
@@ -286,7 +285,11 @@ class ShelfDetailsPage(base_page.BasePage):
             for widget in self.research_result_widgets:
                 widget.deleteLater()
 
+            # -- Clear search result data --
             self.research_result_widgets.clear()
+            self.books_search_result.clear()
+            self.shelves_search_result.clear()
+
             self.widgets_pagination_view_handler.nothing_to_show_page.edit_label_text(
                 self.langs.tr("shelf.msg.empty_shelf")
             )
