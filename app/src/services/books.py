@@ -93,14 +93,14 @@ class BooksService:
         Create and add an instance of `Book` to the books handler
         """
         self.books_handler.new_book(**books_infos)
-        self.qt_signals.emit_signal("book_added_sg", books_infos["id"])
+        self.qt_signals.emit_signal("book_added_sg", str(books_infos["id"]))
 
     def new_shelf(self, **shelf_infos):
         """
         Create a Shelf object and add it to the books handler
         """
         self.books_handler.new_shelf(**shelf_infos)
-        self.qt_signals.emit_signal("shelf_added_sg", shelf_infos["id"])
+        self.qt_signals.emit_signal("shelf_added_sg", str(shelf_infos["id"]))
 
     def set_cover_for(
         self,
@@ -514,18 +514,18 @@ class BooksService:
         # Delete cover path
         cover_path = self.get_shelf_cover_path(shelf, return_default=False)
 
-        shelf_id = shelf.id
+        shelf_id = shelf.str_id()
         if del_ref:
             del shelf
 
         if cover_path:
             self.logger.debug(f"Deleting cover of shelf (ID={shelf_id}")
             self.res_files_api.delete(cover_path)
-            self.qt_signals.emit_signal("shelf_removed_sg", shelf_id)
+            self.qt_signals.emit_signal("shelf_removed_sg", str(shelf_id))
             return
 
         self.logger.warning(f"Could not find cover file for shelf (ID={shelf_id}")
-        self.qt_signals.emit_signal("shelf_removed_sg", shelf_id)
+        self.qt_signals.emit_signal("shelf_removed_sg", str(shelf_id))
 
     def delete_shelf_with_id(self, shelf_id: str, del_ref: bool = True):
         """
