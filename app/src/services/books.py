@@ -100,7 +100,7 @@ class BooksService:
         Create a Shelf object and add it to the books handler
         """
         self.books_handler.new_shelf(**shelf_infos)
-        self.qt_signals.emit_signal("shelf_added_sg", shelf_infos["id"])
+        self.qt_signals.emit_signal("shelf_added_sg", str(shelf_infos["id"]))
 
     def set_cover_for(
         self,
