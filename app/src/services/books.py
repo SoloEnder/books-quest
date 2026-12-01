@@ -93,7 +93,7 @@ class BooksService:
         Create and add an instance of `Book` to the books handler
         """
         self.books_handler.new_book(**books_infos)
-        self.qt_signals.emit_signal("book_added_sg", books_infos["id"])
+        self.qt_signals.emit_signal("book_added_sg", str(books_infos["id"]))
 
     def new_shelf(self, **shelf_infos):
         """
@@ -514,7 +514,7 @@ class BooksService:
         # Delete cover path
         cover_path = self.get_shelf_cover_path(shelf, return_default=False)
 
-        shelf_id = shelf.id
+        shelf_id = shelf.str_id()
         if del_ref:
             del shelf
 
