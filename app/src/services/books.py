@@ -521,11 +521,11 @@ class BooksService:
         if cover_path:
             self.logger.debug(f"Deleting cover of shelf (ID={shelf_id}")
             self.res_files_api.delete(cover_path)
-            self.qt_signals.emit_signal("shelf_removed_sg", shelf_id)
+            self.qt_signals.emit_signal("shelf_removed_sg", str(shelf_id))
             return
 
         self.logger.warning(f"Could not find cover file for shelf (ID={shelf_id}")
-        self.qt_signals.emit_signal("shelf_removed_sg", shelf_id)
+        self.qt_signals.emit_signal("shelf_removed_sg", str(shelf_id))
 
     def delete_shelf_with_id(self, shelf_id: str, del_ref: bool = True):
         """
