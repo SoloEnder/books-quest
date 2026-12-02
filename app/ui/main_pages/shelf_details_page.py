@@ -42,6 +42,8 @@ class ShelfDetailsPage(base_page.BasePage):
 
         self.books_search_result: book_sys.BooksList = []  # Used to store search results
         self.shelves_search_result: book_sys.ShelvesList = []  # Used to store search results
+        self.qt_signals.connect_to_signal("shelf_removed_sg", self.remove_deleted_shelf)
+        self.qt_signals.connect_to_signal("book_removed_sg", self.remove_deleted_book)
         # logger
         self.logger = logging.getLogger(__name__)
 
@@ -292,6 +294,43 @@ class ShelfDetailsPage(base_page.BasePage):
 
             self.widgets_pagination_view_handler.nothing_to_show_page.edit_label_text(
                 self.langs.tr("shelf.msg.empty_shelf")
+            )
+
+    @QtCore.Slot(str)
+    def remove_deleted_shelf(self, shelf_id: str):
+        """
+        Remove shelf that has `shelf_id` as ID from the shelves result if it's there.
+        That prevent from having deleted shelves in the search results.
+        """
+        deleted: bool = False
+        for index, shelf in enumerate(self.shelves_search_result.copy()):
+            if shelf.str_id() == shelf_id:
+                del self.shelves_search_result[index]
+                deleted = True
+                break
+
+        if deleted:
+            self.logger.info(
+                f"Detected and removed invalid shelf (ID={shelf_id}) from shelves search results"
+            )
+
+    @QtCore.Slot(str)
+    def remove_deleted_book(self, book_id: str):
+        """
+        Remove book that has `book_id` as ID from the books result if it's there.
+        That prevent from having deleted books in the search results.
+        """
+        self.logger.debug(f"{book_id=}")
+        deleted: bool = False
+        for index, book in enumerate(self.books_search_result.copy()):
+            if book.str_id() == book_id:
+                del self.books_search_result[index]
+                deleted = True
+                break
+
+        if deleted:
+            self.logger.info(
+                f"Detected and removed invalid book (ID={book_id}) from books search results"
             )
 
 
