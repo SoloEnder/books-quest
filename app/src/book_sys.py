@@ -265,14 +265,22 @@ class Shelf:
         else:
             return False
 
-    def add_book(self, book: Book):
+    def add_book(self, book: Book, set_as_book_parent: bool = True):
         """
         Defines 'book' as a book of this shelf
+
+        Parameters
+        ----------
+        - book(Book): the book to add to this shelf
+        - set_as_book_parent(bool=True): wether to add this shelf to the list of parents of the books
         """
 
         if book not in self._books:
             self._books.append(book)
-            book._parents_shelves.append(self)
+
+            # Add this shelf to the book's parents list
+            if set_as_book_parent:
+                book._parents_shelves.append(self)
 
         else:
             BookExistsError(book.id, f"this Shelf ({self})")
@@ -387,7 +395,7 @@ class Book:
         self._parents_shelves: ShelvesList = kwargs.get("parents_shelves", [])
 
         for parent_shelf in self._parents_shelves:
-            self.check_parent_shelf(parent_shelf)
+            self.check_parent_shelf(parent_shelf, False)
 
     def new_reading_session(
         self,
@@ -460,20 +468,22 @@ class Book:
             "parents_shelves": self._parents_shelves,
         }
 
-    def check_parent_shelf(self, parent_shelf: Shelf):
+    def check_parent_shelf(self, parent_shelf: Shelf, set_shelf_as_parent: bool = True):
         """
         Checks if this book is in 'parent_shelf'\n
         If this is not the case, add this book as a book of 'parent_shelf' and return False, otherwise, return False
 
         Args:
         - parent_shelf: a valid instance of Shelf
+        - set_shelf_as_parent(bool=True):
+            a flag that tell wether to define or not `parent_shelf` as the parent of this book (if it's not already the case)
         """
 
         if parent_shelf.has_book(self):
             return True
 
         else:
-            parent_shelf.add_book(self)
+            parent_shelf.add_book(self, set_shelf_as_parent)
             return False
 
     def str_id(self):
