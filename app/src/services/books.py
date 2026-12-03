@@ -465,7 +465,7 @@ class BooksService:
         ------
         - BookNotFoundError: if the book does not exists
         """
-        self.books_handler.delete_book(book.id)
+        self.books_handler.delete_book(book.str_id())
         book_cover_path = self.get_book_cover_path(book, return_default=False)
         book_id = book.id
 
