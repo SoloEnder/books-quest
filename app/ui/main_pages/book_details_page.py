@@ -284,7 +284,7 @@ class PagedBookWidget(InPageWidget):
         )
 
         try:
-            self.books.books_handler.delete_book(self.book.str_id())
+            self.books.delete_book(self.book)
 
         except book_sys.BookNotFoundError:
             self.logger.error(
