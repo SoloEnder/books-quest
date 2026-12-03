@@ -563,7 +563,9 @@ class BooksHandler:
         return sorted(items, key=operator.attrgetter("title"), reverse=reverse)
 
     def delete_book(self, book_id: str):
-        book_id = book_id
+        book_id = str(
+            book_id
+        )  # Force onversion to str, in case an UUID object is passed instead of a str
 
         if book_id in self.books.keys():
             self.logger.debug(f"Removing book with ID '{book_id}' from BooksHandler...")
