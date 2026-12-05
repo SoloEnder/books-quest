@@ -125,7 +125,7 @@
   "shelf": {
     "infos": {
       "object_type": "Shelf",
-      "title": "Titre : ",
+      "title": "Title : ",
       "default_shelf_title": "Your Library"
     },
     "msg": {
