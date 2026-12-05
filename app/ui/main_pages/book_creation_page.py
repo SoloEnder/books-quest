@@ -543,6 +543,18 @@ class BookCreationPage(base_page.BasePage):
 
         return True
 
+    def is_reading_state_edited(
+        self,
+        reading_state: book_sys.Book.ReadingState,
+    ) -> bool:
+        """
+        In EDITION mode, checks if the reading state of the books has been modfied
+        """
+        return (
+            self.__editor_mode == EditorMode.EDITION
+            and reading_state != self.book.reading_state
+        )
+
     def get_book_infos(self):
         books_infos = {}
 
@@ -604,18 +616,17 @@ class BookCreationPage(base_page.BasePage):
 
         # Get book reading sessions
         sessions = self.get_reading_sessions()
-        books_infos["reading_sessions"] = sessions
+        # Remove readings session if the book's reading state has been edited
+        if self.is_reading_state_edited(books_infos["reading_state"]) and sessions:
+            _continue = self.warn_for_sessions_preservation(
+                len(sessions)
+            )  # Ask for user confirmation
+            if _continue:
+                sessions = []
 
-        # Ask user confirmation to reset reading sessions
-        # If the reading state of an existing book has been changed to UNREAD
-        if not self.check_reading_state(sessions, books_infos["reading_state"]):
-            continue_ = self.warn_for_sessions_preservation(len(sessions))
-            if not continue_:
-                self.logger.info("User aborted book edition")
-                return
-            del books_infos[
-                "reading_sessions"
-            ]  # Reset readings sesssions to 0 for this book
+            else:
+                return {}
+        books_infos["reading_sessions"] = sessions
 
         if self.read_pages_le.isEnabled():
             text = self.read_pages_le.text()
