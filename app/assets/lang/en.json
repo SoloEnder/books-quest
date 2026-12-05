@@ -75,8 +75,8 @@
       "finished_reading_msg": "Congratulation, You are done reading <b>/f:<book_title>/f</b> !"
     },
     "warn_sessions_preservation": {
-      "title": "Reading session preservation",
-      "message": "This book has /f:<sessions_count>/f reading sessions\nMarking this book as 'unread' will delete them !"
+      "title": "Sessions deletion confirmation",
+      "message": "This book has /f:<sessions_count>/f reading sessions\nEditing the reading state of this book will delete them !"
     },
     "session_editor_title": "Reading session editor",
     "header": "Reading sessions : ",

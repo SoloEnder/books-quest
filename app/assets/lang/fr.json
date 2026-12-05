@@ -74,8 +74,8 @@
       "finished_reading_msg": "Bravo, vous avez finit de lire <b>'/f:<book_title>/f</b>' !"
     },
     "warn_sessions_preservation": {
-      "title": "Avertissement sur la preservation des sessions",
-      "message": "Ce livre a /f:<sessions_count>/f sessions de lectures\nMarquer ce livre comme 'non lut' les supprimera !"
+      "title": "Confirmer la suppression des sessions",
+      "message": "Ce livre a /f:<sessions_count>/f sessions de lectures\nModifier l'état de lecture de ce livre les supprimera !"
     },
     "session_editor_title": "Reading session editor",
     "header": "Sessions de lectures : ",
