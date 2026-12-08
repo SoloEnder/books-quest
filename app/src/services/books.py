@@ -21,6 +21,12 @@ class BooksService:
         self.res_files_api = res_file
         self.qt_signals = qt_signals
         self.logger = logging.getLogger(f"{__name__}-BooksService")
+        self.metadata = {}  # Hold the library metadata
+        self._default_metadata = {
+            "books": {"count": 0, "version": 1},
+            "shelves": {"count": 0, "version": 1},
+            "metadata_version": 1,
+        }  # Defauls values in case the default metadata load fails
 
     def get_session_stats(
         self, book: book_sys.Book, reading_session: book_sys.ReadingSession
