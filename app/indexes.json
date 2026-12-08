@@ -66,6 +66,7 @@
     },
     "user": {
       "_base_": "user_data",
+      "library_meta": "library_metadata.json",
       "settings": "user_settings.json",
       "books": {
         "_base_": "books_data",
