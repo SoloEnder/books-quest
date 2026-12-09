@@ -553,6 +553,46 @@ class BooksService:
 
         return self.delete_shelf(result[0], del_ref)
 
+    def load_library_metadata(self, path: str, raise_exception: bool = False):
+        """
+        Load the library metadata
+
+        Parameters
+        ----------
+        - path(str): the path where is located the metadata file
+        - raise_exception(bool=True): a flag that tell if exceptions must be ignored and logged or raised
+
+        If the raise_exception is set to `False` and the metadata load fails,
+        then the value of `_default_metadata` attribute is used.
+        """
+        try:
+            with open(path, "r") as f:
+                self.metadata = json.load(f)
+
+        except json.JSONDecodeError:
+            if raise_exception:
+                raise
+            self.logger.error(
+                f"Failed to load metadata file : File at {path} is corrupted !"
+            )
+            self.metadata = self._default_metadata
+
+        except FileNotFoundError:
+            if raise_exception:
+                raise
+            self.logger.error(
+                f"Failed to load metadata file : File at {path} does not exists !"
+            )
+            self.metadata = self._default_metadata
+
+        except Exception:
+            if raise_exception:
+                raise
+            self.logger.exception(
+                "Failed to load metadata file due to the following exception :"
+            )
+            self.metadata = self._default_metadata
+
     def load_books(self, custom_path: str | None = None):
         """
         Loads books data from a file.
