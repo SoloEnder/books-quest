@@ -553,6 +553,35 @@ class BooksService:
 
         return self.delete_shelf(result[0], del_ref)
 
+    def save_library_metadata(self, filepath: str, raise_exception: bool = False):
+        """
+        Save the library metadata to a file
+
+        Parameters
+        ----------
+        - filepath : the path to the file where the data will be saved
+        - raise_exception : a flag that tell if exceptions must be logged or raised
+        """
+        try:
+            with open(filepath, "w") as f:
+                json.dump(self.metadata, f)
+
+        except TypeError:
+            if raise_exception:
+                raise
+            self.logger.error(
+                f"Failed to save metadata to {filepath} : Metadata contain non json serializable objects !"
+            )
+            self.metadata = self._default_metadata
+
+        except Exception:
+            if raise_exception:
+                raise
+            self.logger.exception(
+                f"Failed to save metadata to {filepath} due to the following exception :"
+            )
+            self.metadata = self._default_metadata
+
     def load_library_metadata(self, path: str, raise_exception: bool = False):
         """
         Load the library metadata
@@ -560,7 +589,7 @@ class BooksService:
         Parameters
         ----------
         - path(str): the path where is located the metadata file
-        - raise_exception(bool=True): a flag that tell if exceptions must be ignored and logged or raised
+        - raise_exception(bool=True): a flag that tell if excpetions must be ignored and logged or raised
 
         If the raise_exception is set to `False` and the metadata load fails,
         then the value of `_default_metadata` attribute is used.
