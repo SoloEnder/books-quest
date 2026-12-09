@@ -723,15 +723,20 @@ class BooksService:
         filepath = custom_path or self.res_files_api.get_res(
             "data.user.bookshelves.bookshelves"
         )
-        self.books_handler.save_shelfs(filepath)
+        with open(filepath, "w") as f:
+            json.dump(self.get_shelves_data(), f)
 
-    def json_serialize_shelves(self) -> list[dict]:
+    def get_shelves_data(
+        self, shelves: book_sys.ShelvesList | None = None
+    ) -> list[dict]:
         """
-        Returns a list of dictionnary containing shelves data that are JSON serializables
+        Returns a list of dictionnaries containing shelves data
+        In contradiction to `Shelf.get_data()`, it return purely Python base objects
         """
+        shelves_data = shelves or self.books_handler.shelves.values()
         data = []
 
-        for shelf in self.books_handler.shelves.values():
+        for shelf in shelves_data:
             shelf_data = shelf.get_infos()
             shelf_data["id"] = str(shelf_data["id"])
             shelf_data["creation_date"] = shelf_data["creation_date"].strftime(
