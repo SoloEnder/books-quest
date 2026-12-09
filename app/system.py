@@ -35,6 +35,9 @@ class AppSystem:
 
         # Loading data
         self.res_files.load_indexes()
+        self.books.load_library_metadata(
+            self.res_files.get_res("data.user.library_meta")
+        )
         self.books.load_books()
         self.books.load_shelves()
 
@@ -180,6 +183,9 @@ class AppSystem:
         self.logger.info("Saving data...")
         self.books.save_books()
         self.books.save_shelves()
+        self.books.save_library_metadata(
+            self.res_files.get_res("data.user.library_meta")
+        )
         self.settings.save_settings(
             self.res_files.get_res("data.app.static.base_settings"),
             self.res_files.get_res("data.user.settings"),
