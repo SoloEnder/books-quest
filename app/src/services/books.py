@@ -23,8 +23,8 @@ class BooksService:
         self.logger = logging.getLogger(f"{__name__}-BooksService")
         self.metadata = {}  # Hold the library metadata
         self._default_metadata = {
-            "books": {"count": 0, "version": 1},
-            "shelves": {"count": 0, "version": 1},
+            "books": {"count": 0, "version": 2},
+            "shelves": {"count": 0, "version": 2},
             "metadata_version": 1,
         }  # Defauls values in case the default metadata load fails
 
