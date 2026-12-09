@@ -724,3 +724,37 @@ class BooksService:
             "data.user.bookshelves.bookshelves"
         )
         self.books_handler.save_shelfs(filepath)
+
+    def json_serialize_shelves(self) -> list[dict]:
+        """
+        Returns a list of dictionnary containing shelves data that are JSON serializables
+        """
+        data = []
+
+        for shelf in self.books_handler.shelves.values():
+            shelf_data = shelf.get_infos()
+            shelf_data["id"] = str(shelf_data["id"])
+            shelf_data["creation_date"] = shelf_data["creation_date"].strftime(
+                "%c"
+            )  # Convert datetime object into a string
+            shelf_data["books_ids"] = []
+            shelf_data["parents_shelves_ids"] = [
+                shelf.str_id() for shelf in shelf_data["parents_shelves"]
+            ]
+            if (
+                self.books_handler.default_shelf.str_id()
+                in shelf_data["parents_shelves_ids"]
+            ):
+                shelf_data["parents_shelves_ids"].remove(
+                    self.books_handler.default_shelf.str_id()
+                )
+            del shelf_data["children_shelves"]
+            del shelf_data["parents_shelves"]
+            for book in shelf_data["books"]:
+                shelf_data["books_ids"].append(book.str_id())
+
+            del shelf_data["books"]
+            shelf_data = self.books_handler._remove_empty_items(shelf_data)
+            data.append(shelf_data)
+
+        return data
