@@ -669,7 +669,8 @@ class BooksService:
 
     def get_books_data(self, books: book_sys.BooksList | None = None) -> list[dict]:
         """
-        Returns the data of a list of books
+        Returns the data of a list of books.
+        The data are pure Python objects, without any subclass
 
         Parameters
         ----------
