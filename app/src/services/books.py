@@ -737,6 +737,17 @@ class BooksService:
                 )
             self.new_book(**book_data)
 
+    def load_and_add_books(self, custom_path: str | None = None):
+        """
+        Load books data from a file and add them to the BooksHandler
+
+        Parameters
+        ----------
+        - custom_path (str): the path of the file. If not given/equal to `None`, then the value in the files indexes is used
+        """
+        data = self.load_books(custom_path)
+        self.add_books_from_data(data)
+
     def load_shelves(self, custom_path: str | None = None):
         """
         Loads shelves data from a file and return them
