@@ -705,6 +705,38 @@ class BooksService:
 
         return data
 
+    def add_books_from_data(self, books_data: list[dict]):
+        """
+        Create books from a list of books data, then add them to the BooksHandler
+        """
+
+        for book_data in books_data:
+            book_data["id"] = uuid.UUID(book_data["id"])
+
+            # -- Convert "creation_date" into a datetime object
+            if "creation_date" in book_data:
+                book_data["creation_date"] = datetime.strptime(
+                    book_data["creation_date"], "%Y-%m-%d %H:%M:%S"
+                )
+
+            book_data["reading_state"] = book_sys.Book.ReadingState[
+                book_data["reading_state"]
+            ]
+
+            # - The book read pages is the sum of all reading sessions read pages
+            # The line below prevent the 'read_pages' attr of a book from having a value
+            # Superior than the saved value, since each reading session of the book add it's 'read_pages'
+            # The book read pages is the sum of all reading sessions read pages
+            book_data["read_pages"] = 0
+            # If the books has reading sessions
+            if "reading_sessions" in book_data:
+                book_data["reading_sessions"] = (
+                    self.books_handler._deserialize_reading_sessions(
+                        book_data["reading_sessions"]
+                    )
+                )
+            self.new_book(**book_data)
+
     def load_shelves(self, custom_path: str | None = None):
         """
         Loads shelves data from a file and return them
