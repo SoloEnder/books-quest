@@ -2,6 +2,8 @@ import json
 import logging
 import os
 import shutil
+import uuid
+from datetime import datetime
 
 from PIL.Image import Image
 from PySide6 import QtWidgets
@@ -763,3 +765,32 @@ class BooksService:
             data.append(shelf_data)
 
         return data
+
+    def add_shelves_from_data(self, shelves_data: list[dict]):
+        """
+        Create shelves and add them to BooksHandler using their data
+
+        Parameters
+        ----------
+        - shelves_data(list[dict]): a list of shelves data
+        """
+
+        deferred_adoption_data: dict[str, list[str]] = {}
+        for shelf_data in shelves_data:
+            # -- Convert creation_date into a datetime object --
+            if "creation_date" in shelf_data:
+                shelf_data["creation_date"] = datetime.strptime(
+                    shelf_data["creation_date"], "%c"
+                )
+            books = list(
+                self.books_handler.convert_books_ids(
+                    shelf_data.get("books_ids", [])
+                ).values()
+            )
+            shelf_data["books"] = books
+            shelf_data["id"] = uuid.UUID(shelf_data["id"])
+            self.new_shelf(**shelf_data)
+            deferred_adoption_data[str(shelf_data["id"])] = shelf_data.get(
+                "parents_shelves_ids", []
+            )
+        self.books_handler.defered_shelf_adoption(deferred_adoption_data)
