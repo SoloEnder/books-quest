@@ -677,7 +677,7 @@ class BooksService:
         caught_exception: bool = False
         error_message = ""
 
-        data = {}
+        data = []
 
         try:
             with open(filepath, "r") as f:
@@ -707,6 +707,17 @@ class BooksService:
             )
 
         return data
+
+    def load_and_add_shelves(self, custom_path: str | None = None):
+        """
+        Load shelves data from a file, and add them to the BooksHandler
+
+        Parameters
+        ----------
+        - custom_path (str): the path of the file. If not given/equal to `None`, then the value in the files indexes is used
+        """
+        data = self.load_shelves(custom_path)
+        self.add_shelves_from_data(data)
 
     def save_books(self, custom_path: str | None = None):
         """
