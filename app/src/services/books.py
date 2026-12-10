@@ -667,6 +667,43 @@ class BooksService:
 
         return data
 
+    def get_books_data(self, books: book_sys.BooksList | None = None) -> list[dict]:
+        """
+        Returns the data of a list of books
+
+        Parameters
+        ----------
+        - books (BooksList|None=None): a list of the book objects, if not given/equal to None, then the books handler books are used
+        """
+        books = books or self.books_handler.default_shelf.books
+        data = []
+
+        for book in books:
+            book_data = book.get_infos()
+            # -- Converting book `id` into a string
+            book_data["id"] = book.str_id()
+
+            # -- Convert 'creation_date' attribut into a string --
+            book_data["creation_date"] = book_data["creation_date"].strftime("%c")
+            book_data["parents_shelves_ids"] = []
+
+            for shelf in book_data["parents_shelves"]:
+                if shelf != self.books_handler.default_shelf:
+                    book_data["parents_shelves_ids"].append(shelf.str_id())
+
+            del book_data["parents_shelves"]
+
+            book_data["reading_state"] = book.reading_state.value
+
+            # Serialize reading sessions
+            book_data["reading_sessions"] = (
+                self.books_handler._serialize_reading_sessions(book)
+            )
+            book_data = self.books_handler._remove_empty_items(book_data)
+            data.append(book_data)
+
+        return data
+
     def load_shelves(self, custom_path: str | None = None):
         """
         Loads shelves data from a file and return them
