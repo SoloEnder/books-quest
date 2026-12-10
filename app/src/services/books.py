@@ -624,9 +624,9 @@ class BooksService:
             )
             self.metadata = self._default_metadata
 
-    def load_books(self, custom_path: str | None = None):
+    def load_books(self, custom_path: str | None = None) -> list[dict]:
         """
-        Loads books data from a file.
+        Loads and return books data from a file.
 
         Parameters
         ----------
@@ -636,8 +636,11 @@ class BooksService:
         caught_exception: bool = False
         error_message = ""
 
+        data = []
+
         try:
-            self.books_handler.load_books(filepath)
+            with open(filepath, "r") as f:
+                data = json.load(f)
 
         except FileNotFoundError:
             caught_exception = True
@@ -661,6 +664,8 @@ class BooksService:
                 "Settings Error",
                 error_message,
             )
+
+        return data
 
     def load_shelves(self, custom_path: str | None = None):
         """
