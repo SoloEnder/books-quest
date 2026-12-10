@@ -664,7 +664,7 @@ class BooksService:
 
     def load_shelves(self, custom_path: str | None = None):
         """
-        Loads shelves data from a file.
+        Loads shelves data from a file and return them
 
         Parameters
         ----------
@@ -677,8 +677,11 @@ class BooksService:
         caught_exception: bool = False
         error_message = ""
 
+        data = {}
+
         try:
-            self.books_handler.load_shelves(filepath)
+            with open(filepath, "r") as f:
+                data = json.load(f)
 
         except FileNotFoundError:
             caught_exception = True
@@ -702,6 +705,8 @@ class BooksService:
                 "Settings Error",
                 error_message,
             )
+
+        return data
 
     def save_books(self, custom_path: str | None = None):
         """
