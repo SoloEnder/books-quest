@@ -27,12 +27,12 @@ class BooksService:
         self.books_data_updater = (
             BooksDataCompat()
         )  # A utility class that update books data
-        self.metadata = {}  # Hold the library metadata
         self._default_metadata = {
             "books": {"count": 0, "version": 2},
             "shelves": {"count": 0, "version": 2},
             "metadata_version": 1,
         }  # Defauls values in case the default metadata load fails
+        self.metadata = {}  # Hold the library metadata
 
     def get_session_stats(
         self, book: book_sys.Book, reading_session: book_sys.ReadingSession
@@ -713,8 +713,6 @@ class BooksService:
         self,
         books_data: list[dict],
         metadata: dict | None = None,
-        migrate: bool = True,
-        fix_meta: bool = True,
     ):
         """
         Create books from a list of books data, then add them to the BooksHandler
@@ -723,19 +721,19 @@ class BooksService:
         ----------
         - books_data(list[dict]): a list of books data
         - metadata: the metadata to use for those books data. If not given/equal to None, the `metadata` or the `default_metadata` are used
-        - migrate: whether to migrate the books data to the latest version before adding the books
-        - fix_meta: a flag to tell whether to fix the metadata with the real data (estimated while adding the books)
+
+        Returns
+        - dict: books metadata based on the books real data
         """
-        metadata = (
+        metadata: dict = (
             metadata or self.metadata.get("books") or self._default_metadata["books"]
         )
         # -- Migrate books data to the latest version--
-        if migrate:
-            books_data = self.books_data_updater.run(
-                books_data,
-                metadata.get("version", 1),
-                self._default_metadata["books"]["version"],
-            )
+        books_data = self.books_data_updater.run(
+            books_data,
+            metadata.get("version", 1),
+            self._default_metadata["books"]["version"],
+        )
 
         for book_data in books_data:
             book_data["id"] = uuid.UUID(book_data["id"])
@@ -743,7 +741,7 @@ class BooksService:
             # -- Convert "creation_date" into a datetime object
             if "creation_date" in book_data:
                 book_data["creation_date"] = datetime.strptime(
-                    book_data["creation_date"], "%Y-%m-%d %H:%M:%S"
+                    book_data["creation_date"], "%c"
                 )
 
             book_data["reading_state"] = book_sys.Book.ReadingState[
@@ -767,11 +765,10 @@ class BooksService:
         self.logger.warning(
             f"Books metadata declare books count = {metadata.get('count')}, but {len(books_data)} have been added !"
         )
-        if migrate and fix_meta:
-            metadata = {
-                "count": len(books_data),
-                "version": self._default_metadata["books"]["version"],
-            }
+        return {
+            "count": len(books_data),
+            "version": self._default_metadata["books"]["version"],
+        }
 
     def load_and_add_books(self, custom_path: str | None = None):
         """
@@ -782,7 +779,7 @@ class BooksService:
         - custom_path (str): the path of the file. If not given/equal to `None`, then the value in the files indexes is used
         """
         data = self.load_books(custom_path)
-        self.add_books_from_data(data)
+        self.metadata = self.add_books_from_data(data)
 
     def load_shelves(self, custom_path: str | None = None):
         """
