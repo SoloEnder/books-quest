@@ -712,7 +712,7 @@ class BooksService:
     def add_books_from_data(
         self,
         books_data: list[dict],
-        metadata: dict,
+        metadata: dict | None = None,
         migrate: bool = True,
         fix_meta: bool = True,
     ):
