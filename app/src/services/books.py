@@ -726,7 +726,9 @@ class BooksService:
         - migrate: whether to migrate the books data to the latest version before adding the books
         - fix_meta: a flag to tell whether to fix the metadata with the real data (estimated while adding the books)
         """
-        metadata = metadata or self.metadata or self._default_metadata
+        metadata = (
+            metadata or self.metadata.get("books") or self._default_metadata["books"]
+        )
         # -- Migrate books data to the latest version--
         if migrate:
             books_data = self.books_data_updater.run(
