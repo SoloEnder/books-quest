@@ -11,6 +11,7 @@ from PySide6 import QtWidgets
 from app.src import book_sys
 from app.src.services import qt_signals, res_files
 from app.utils import images_tools
+from app.utils.compat import BooksDataCompat
 
 
 class BooksService:
@@ -23,6 +24,9 @@ class BooksService:
         self.res_files_api = res_file
         self.qt_signals = qt_signals
         self.logger = logging.getLogger(f"{__name__}-BooksService")
+        self.books_data_updater = (
+            BooksDataCompat()
+        )  # A utility class that update books data
         self.metadata = {}  # Hold the library metadata
         self._default_metadata = {
             "books": {"count": 0, "version": 2},
@@ -705,10 +709,22 @@ class BooksService:
 
         return data
 
-    def add_books_from_data(self, books_data: list[dict]):
+    def add_books_from_data(self, books_data: list[dict], metadata: dict):
         """
         Create books from a list of books data, then add them to the BooksHandler
+
+        Parameters
+        ----------
+        - books_data(list[dict]): a list of books data
+        - metadata: the metadata to use for those books data. If not given/equal to None, the `metadata` or the `default_metadata` are used
         """
+        metadata = metadata or self.metadata or self._default_metadata
+        # -- Migrate books data to the latest version--
+        books_data = self.books_data_updater.run(
+            books_data,
+            metadata.get("version", 1),
+            self._default_metadata["books"]["version"],
+        )
 
         for book_data in books_data:
             book_data["id"] = uuid.UUID(book_data["id"])
