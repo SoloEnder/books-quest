@@ -710,7 +710,11 @@ class BooksService:
         return data
 
     def add_books_from_data(
-        self, books_data: list[dict], metadata: dict, migrate: bool = True
+        self,
+        books_data: list[dict],
+        metadata: dict,
+        migrate: bool = True,
+        fix_meta: bool = True,
     ):
         """
         Create books from a list of books data, then add them to the BooksHandler
@@ -719,7 +723,8 @@ class BooksService:
         ----------
         - books_data(list[dict]): a list of books data
         - metadata: the metadata to use for those books data. If not given/equal to None, the `metadata` or the `default_metadata` are used
-        - migrate: wether to migrate the books data to the latest version before adding the books
+        - migrate: whether to migrate the books data to the latest version before adding the books
+        - fix_meta: a flag to tell whether to fix the metadata with the real data (estimated while adding the books)
         """
         metadata = metadata or self.metadata or self._default_metadata
         # -- Migrate books data to the latest version--
@@ -756,6 +761,15 @@ class BooksService:
                     )
                 )
             self.new_book(**book_data)
+
+        self.logger.warning(
+            f"Books metadata declare books count = {metadata.get('count')}, but {len(books_data)} have been added !"
+        )
+        if migrate and fix_meta:
+            metadata = {
+                "count": len(books_data),
+                "version": self._default_metadata["books"]["version"],
+            }
 
     def load_and_add_books(self, custom_path: str | None = None):
         """
