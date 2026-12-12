@@ -709,7 +709,9 @@ class BooksService:
 
         return data
 
-    def add_books_from_data(self, books_data: list[dict], metadata: dict):
+    def add_books_from_data(
+        self, books_data: list[dict], metadata: dict, migrate: bool = True
+    ):
         """
         Create books from a list of books data, then add them to the BooksHandler
 
@@ -717,14 +719,16 @@ class BooksService:
         ----------
         - books_data(list[dict]): a list of books data
         - metadata: the metadata to use for those books data. If not given/equal to None, the `metadata` or the `default_metadata` are used
+        - migrate: wether to migrate the books data to the latest version before adding the books
         """
         metadata = metadata or self.metadata or self._default_metadata
         # -- Migrate books data to the latest version--
-        books_data = self.books_data_updater.run(
-            books_data,
-            metadata.get("version", 1),
-            self._default_metadata["books"]["version"],
-        )
+        if migrate:
+            books_data = self.books_data_updater.run(
+                books_data,
+                metadata.get("version", 1),
+                self._default_metadata["books"]["version"],
+            )
 
         for book_data in books_data:
             book_data["id"] = uuid.UUID(book_data["id"])
