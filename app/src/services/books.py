@@ -906,7 +906,7 @@ class BooksService:
         ----------
         - shelves_data(list[dict]): a list of shelves data
         """
-
+        metadata = self.metadata.get("shelves") or self._default_metadata["shelves"]
         deferred_adoption_data: dict[str, list[str]] = {}
         for shelf_data in shelves_data:
             # -- Convert creation_date into a datetime object --
@@ -926,6 +926,14 @@ class BooksService:
                 "parents_shelves_ids", []
             )
         self.books_handler.defered_shelf_adoption(deferred_adoption_data)
+        meta_shelves_count = metadata.get("count")
+        shelves_data_count = len(shelves_data)
+
+        if meta_shelves_count != shelves_data_count:
+            self.logger.warning(
+                f"Shelves metadata declare shelves count={meta_shelves_count}, but {shelves_data} shelves have been loaded !"
+            )
+        self.fix_meta()
 
     def fix_meta(self):
         """
