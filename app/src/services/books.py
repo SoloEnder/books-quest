@@ -28,7 +28,7 @@ class BooksService:
             BooksDataCompat()
         )  # A utility class that update books data
         self._default_metadata = {
-            "books": {"count": 0, "version": 2},
+            "books": {"count": 0, "version": 3},
             "shelves": {"count": 0, "version": 2},
             "metadata_version": 1,
         }  # Defauls values in case the default metadata load fails
