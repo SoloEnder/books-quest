@@ -758,9 +758,13 @@ class BooksService:
                 )
             self.new_book(**book_data)
 
-        self.logger.warning(
-            f"Books metadata declare books count = {metadata.get('count')}, but {len(books_data)} have been added !"
-        )
+        metadata_books_count = metadata.get("count")
+        books_data_count = len(books_data)
+
+        if metadata_books_count != books_data:
+            self.logger.warning(
+                f"Books metadata declare books count = {metadata_books_count}, but {books_data_count} have been added !"
+            )
         self.fix_meta()
 
     def load_and_add_books(self, custom_path: str | None = None):
