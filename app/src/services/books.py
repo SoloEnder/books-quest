@@ -688,7 +688,9 @@ class BooksService:
             book_data["id"] = book.str_id()
 
             # -- Convert 'creation_date' attribut into a string --
-            book_data["creation_date"] = book_data["creation_date"].strftime("%c")
+            book_data["creation_date"] = book_data["creation_date"].strftime(
+                "%Y-%m-%d %H:%M:%S"
+            )
             book_data["parents_shelves_ids"] = []
 
             for shelf in book_data["parents_shelves"]:
@@ -737,7 +739,7 @@ class BooksService:
             # -- Convert "creation_date" into a datetime object
             if "creation_date" in book_data:
                 book_data["creation_date"] = datetime.strptime(
-                    book_data["creation_date"], "%c"
+                    book_data["creation_date"], "%Y-%m-%d %H:%M:%S"
                 )
 
             book_data["reading_state"] = book_sys.Book.ReadingState[
@@ -885,7 +887,7 @@ class BooksService:
             shelf_data = shelf.get_infos()
             shelf_data["id"] = str(shelf_data["id"])
             shelf_data["creation_date"] = shelf_data["creation_date"].strftime(
-                "%c"
+                "%Y-%m-%d %H:%M:%S"
             )  # Convert datetime object into a string
             shelf_data["books_ids"] = []
             shelf_data["parents_shelves_ids"] = [
@@ -923,7 +925,7 @@ class BooksService:
             # -- Convert creation_date into a datetime object --
             if "creation_date" in shelf_data:
                 shelf_data["creation_date"] = datetime.strptime(
-                    shelf_data["creation_date"], "%c"
+                    shelf_data["creation_date"], "%Y-%m-%d %H:%M:%S"
                 )
             books = list(
                 self.books_handler.convert_books_ids(
