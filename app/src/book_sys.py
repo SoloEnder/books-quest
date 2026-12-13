@@ -816,101 +816,6 @@ class BooksHandler:
             deserialized_data.append(session)
         return deserialized_data
 
-    def save_books(self, filepath: str):
-        self.logger.debug(f"Saving books data in {filepath}...")
-        data = []
-
-        for book in self.books.values():
-            book_data = book.get_infos()
-            # -- Converting book `id` into a string
-            book_data["id"] = book.str_id()
-
-            # -- Convert 'creation_date' attribut into a string --
-            book_data["creation_date"] = book_data["creation_date"].strftime("%c")
-            book_data["parents_shelves_ids"] = []
-
-            for shelf in book_data["parents_shelves"]:
-                if shelf != self.default_shelf:
-                    book_data["parents_shelves_ids"].append(shelf.str_id())
-
-            del book_data["parents_shelves"]
-
-            book_data["reading_state"] = book.reading_state.value
-
-            # Serialize reading sessions
-            book_data["reading_sessions"] = self._serialize_reading_sessions(book)
-            book_data = self._remove_empty_items(book_data)
-            data.append(book_data)
-
-        with open(filepath, "w", encoding="utf-8") as f:
-            json.dump(data, f)
-
-    def load_books(self, filepath: str):
-        self.logger.info(f"Loading books data from {filepath}...")
-
-        with open(filepath, "r", encoding="utf-8") as f:
-            data = json.load(f)
-
-        if data:
-            for book_data in data:
-                book_data["id"] = uuid.UUID(book_data["id"])
-
-                # -- Convert "creation_date" into a datetime object
-                if "creation_date" in book_data:
-                    book_data["creation_date"] = datetime.strptime(
-                        book_data["creation_date"], "%c"
-                    )
-
-                book_data["reading_state"] = Book.ReadingState[
-                    book_data["reading_state"]
-                ]
-
-                # - The book read pages is the sum of all reading sessions read pages
-                # The line below prevent the 'read_pages' attr of a book from having a value
-                # Superior than the saved value, since each reading session of the book add it's 'read_pages'
-                # The book read pages is the sum of all reading sessions read pages
-                book_data["read_pages"] = 0
-                # If the books has reading sessions
-                if "reading_sessions" in book_data:
-                    book_data["reading_sessions"] = self._deserialize_reading_sessions(
-                        book_data["reading_sessions"]
-                    )
-                self.new_book(**book_data)
-
-    def save_shelfs(self, filepath: str):
-        """
-        Save the shelfs data in a file
-
-        event: used if the function is called by the  handler. set it to None if you call this func manually
-        filepath (str): the path of the file where the data will be saved
-        """
-        self.logger.debug(f"Saving shelves data in {filepath}")
-        data = []
-
-        for shelf in self.shelves.values():
-            shelf_data = shelf.get_infos()
-            shelf_data["id"] = str(shelf_data["id"])
-            shelf_data["creation_date"] = shelf_data["creation_date"].strftime(
-                "%c"
-            )  # Convert datetime object into a string
-            shelf_data["books_ids"] = []
-            shelf_data["parents_shelves_ids"] = [
-                shelf.str_id() for shelf in shelf_data["parents_shelves"]
-            ]
-            if self.default_shelf.str_id() in shelf_data["parents_shelves_ids"]:
-                shelf_data["parents_shelves_ids"].remove(self.default_shelf.str_id())
-            del shelf_data["children_shelves"]
-            del shelf_data["parents_shelves"]
-            for book in shelf_data["books"]:
-                shelf_data["books_ids"].append(book.str_id())
-
-            del shelf_data["books"]
-            shelf_data = self._remove_empty_items(shelf_data)
-            data.append(shelf_data)
-
-        with open(filepath, "w", encoding="utf-8") as f:
-            json.dump(data, f)
-
     def _remove_empty_items(
         self, data: dict, ignore_keys: list | None = None, ignore_int_float: bool = True
     ):
@@ -933,34 +838,6 @@ class BooksHandler:
                     if not value:
                         del data[key]
         return data
-
-    def load_shelves(self, filepath):
-        """
-        Create shelves from shelves data in 'filepath' and add them to this BooksHandler
-        """
-        self.logger.debug(f"Loading shelves data from  {filepath}...")
-
-        with open(filepath, "r") as f:
-            data: list = json.load(f)
-
-        if data:
-            deferred_adoption_data: dict[str, list[str]] = {}
-            for shelf_data in data:
-                # -- Convert creation_date into a datetime object --
-                if "creation_date" in shelf_data:
-                    shelf_data["creation_date"] = datetime.strptime(
-                        shelf_data["creation_date"], "%c"
-                    )
-                books = list(
-                    self.convert_books_ids(shelf_data.get("books_ids", [])).values()
-                )
-                shelf_data["books"] = books
-                shelf_data["id"] = uuid.UUID(shelf_data["id"])
-                self.new_shelf(**shelf_data)
-                deferred_adoption_data[str(shelf_data["id"])] = shelf_data.get(
-                    "parents_shelves_ids", []
-                )
-            self.defered_shelf_adoption(deferred_adoption_data)
 
     def defered_shelf_adoption(self, data: dict[str, list[str]]):
         """

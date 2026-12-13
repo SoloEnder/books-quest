@@ -2,6 +2,8 @@ import json
 import logging
 import os
 import shutil
+import uuid
+from datetime import datetime
 
 from PIL.Image import Image
 from PySide6 import QtWidgets
@@ -9,6 +11,7 @@ from PySide6 import QtWidgets
 from app.src import book_sys
 from app.src.services import qt_signals, res_files
 from app.utils import images_tools
+from app.utils.compat import BooksDataCompat
 
 
 class BooksService:
@@ -21,12 +24,15 @@ class BooksService:
         self.res_files_api = res_file
         self.qt_signals = qt_signals
         self.logger = logging.getLogger(f"{__name__}-BooksService")
-        self.metadata = {}  # Hold the library metadata
+        self.books_data_updater = (
+            BooksDataCompat()
+        )  # A utility class that update books data
         self._default_metadata = {
-            "books": {"count": 0, "version": 1},
-            "shelves": {"count": 0, "version": 1},
+            "books": {"count": 0, "version": 2},
+            "shelves": {"count": 0, "version": 2},
             "metadata_version": 1,
         }  # Defauls values in case the default metadata load fails
+        self.metadata = {}  # Hold the library metadata
 
     def get_session_stats(
         self, book: book_sys.Book, reading_session: book_sys.ReadingSession
@@ -562,6 +568,7 @@ class BooksService:
         - filepath : the path to the file where the data will be saved
         - raise_exception : a flag that tell if exceptions must be logged or raised
         """
+        self.fix_meta()
         try:
             with open(filepath, "w") as f:
                 json.dump(self.metadata, f)
@@ -572,7 +579,6 @@ class BooksService:
             self.logger.error(
                 f"Failed to save metadata to {filepath} : Metadata contain non json serializable objects !"
             )
-            self.metadata = self._default_metadata
 
         except Exception:
             if raise_exception:
@@ -580,7 +586,6 @@ class BooksService:
             self.logger.exception(
                 f"Failed to save metadata to {filepath} due to the following exception :"
             )
-            self.metadata = self._default_metadata
 
     def load_library_metadata(self, path: str, raise_exception: bool = False):
         """
@@ -622,9 +627,9 @@ class BooksService:
             )
             self.metadata = self._default_metadata
 
-    def load_books(self, custom_path: str | None = None):
+    def load_books(self, custom_path: str | None = None) -> list[dict]:
         """
-        Loads books data from a file.
+        Loads and return books data from a file.
 
         Parameters
         ----------
@@ -634,8 +639,11 @@ class BooksService:
         caught_exception: bool = False
         error_message = ""
 
+        data = []
+
         try:
-            self.books_handler.load_books(filepath)
+            with open(filepath, "r") as f:
+                data = json.load(f)
 
         except FileNotFoundError:
             caught_exception = True
@@ -660,9 +668,119 @@ class BooksService:
                 error_message,
             )
 
+        return data
+
+    def get_books_data(self, books: book_sys.BooksList | None = None) -> list[dict]:
+        """
+        Returns the data of a list of books.
+        The data are pure Python objects, without any subclass
+
+        Parameters
+        ----------
+        - books (BooksList|None=None): a list of the book objects, if not given/equal to None, then the books handler books are used
+        """
+        books = books or self.books_handler.default_shelf.books
+        data = []
+
+        for book in books:
+            book_data = book.get_infos()
+            # -- Converting book `id` into a string
+            book_data["id"] = book.str_id()
+
+            # -- Convert 'creation_date' attribut into a string --
+            book_data["creation_date"] = book_data["creation_date"].strftime("%c")
+            book_data["parents_shelves_ids"] = []
+
+            for shelf in book_data["parents_shelves"]:
+                if shelf != self.books_handler.default_shelf:
+                    book_data["parents_shelves_ids"].append(shelf.str_id())
+
+            del book_data["parents_shelves"]
+
+            book_data["reading_state"] = book.reading_state.value
+
+            # Serialize reading sessions
+            book_data["reading_sessions"] = (
+                self.books_handler._serialize_reading_sessions(book)
+            )
+            book_data = self.books_handler._remove_empty_items(book_data)
+            data.append(book_data)
+
+        return data
+
+    def add_books_from_data(
+        self,
+        books_data: list[dict],
+    ):
+        """
+        Create books from a list of books data, then add them to the BooksHandler
+
+        Parameters
+        ----------
+        - books_data(list[dict]): a list of books data
+        - metadata: the metadata to use for those books data. If not given/equal to None, the `metadata` or the `default_metadata` are used
+
+        Returns
+        - dict: books metadata based on the books real data
+        """
+        metadata: dict = self.metadata.get("books") or self._default_metadata["books"]
+        # -- Migrate books data to the latest version--
+        books_data = self.books_data_updater.run(
+            books_data,
+            metadata.get("version", 1),
+            self._default_metadata["books"]["version"],
+        )
+
+        for book_data in books_data:
+            book_data["id"] = uuid.UUID(book_data["id"])
+
+            # -- Convert "creation_date" into a datetime object
+            if "creation_date" in book_data:
+                book_data["creation_date"] = datetime.strptime(
+                    book_data["creation_date"], "%c"
+                )
+
+            book_data["reading_state"] = book_sys.Book.ReadingState[
+                book_data["reading_state"]
+            ]
+
+            # - The book read pages is the sum of all reading sessions read pages
+            # The line below prevent the 'read_pages' attr of a book from having a value
+            # Superior than the saved value, since each reading session of the book add it's 'read_pages'
+            # The book read pages is the sum of all reading sessions read pages
+            book_data["read_pages"] = 0
+            # If the books has reading sessions
+            if "reading_sessions" in book_data:
+                book_data["reading_sessions"] = (
+                    self.books_handler._deserialize_reading_sessions(
+                        book_data["reading_sessions"]
+                    )
+                )
+            self.new_book(**book_data)
+
+        metadata_books_count = metadata.get("count")
+        books_data_count = len(books_data)
+
+        if metadata_books_count != books_data:
+            self.logger.warning(
+                f"Books metadata declare books count = {metadata_books_count}, but {books_data_count} have been added !"
+            )
+        self.fix_meta()
+
+    def load_and_add_books(self, custom_path: str | None = None):
+        """
+        Load books data from a file and add them to the BooksHandler
+
+        Parameters
+        ----------
+        - custom_path (str): the path of the file. If not given/equal to `None`, then the value in the files indexes is used
+        """
+        data = self.load_books(custom_path)
+        self.metadata["books"] = self.add_books_from_data(data)
+
     def load_shelves(self, custom_path: str | None = None):
         """
-        Loads shelves data from a file.
+        Loads shelves data from a file and return them
 
         Parameters
         ----------
@@ -675,8 +793,11 @@ class BooksService:
         caught_exception: bool = False
         error_message = ""
 
+        data = []
+
         try:
-            self.books_handler.load_shelves(filepath)
+            with open(filepath, "r") as f:
+                data = json.load(f)
 
         except FileNotFoundError:
             caught_exception = True
@@ -701,16 +822,40 @@ class BooksService:
                 error_message,
             )
 
-    def save_books(self, custom_path: str | None = None):
+        return data
+
+    def load_and_add_shelves(self, custom_path: str | None = None):
+        """
+        Load shelves data from a file, and add them to the BooksHandler
+
+        Parameters
+        ----------
+        - custom_path (str): the path of the file. If not given/equal to `None`, then the value in the files indexes is used
+        """
+        data = self.load_shelves(custom_path)
+        self.add_shelves_from_data(data)
+
+    def save_books(self, custom_path: str | None = None, ignore_failure: bool = True):
         """
         Saves books data in a file.
 
         Parameters
         ----------
         - custom_path (str): the path of the file. If not given/equal to `None`, then the value in the files indexes is used
+        - ignore_failure (bool=True): whether to simply log exceptions or raise them
         """
         filepath = custom_path or self.res_files_api.get_res("data.user.books.books")
-        self.books_handler.save_books(filepath)
+        data = self.get_books_data()
+        try:
+            with open(filepath, "w", encoding="utf-8") as f:
+                json.dump(data, f)
+
+        except Exception:
+            if not ignore_failure:
+                raise
+            self.logger.exception(
+                f"Failed to save books data in {filepath} due to the following exception : "
+            )
 
     def save_shelves(self, custom_path: str | None = None):
         """
@@ -723,4 +868,99 @@ class BooksService:
         filepath = custom_path or self.res_files_api.get_res(
             "data.user.bookshelves.bookshelves"
         )
-        self.books_handler.save_shelfs(filepath)
+        with open(filepath, "w") as f:
+            json.dump(self.get_shelves_data(), f)
+
+    def get_shelves_data(
+        self, shelves: book_sys.ShelvesList | None = None
+    ) -> list[dict]:
+        """
+        Returns a list of dictionnaries containing shelves data
+        In contradiction to `Shelf.get_data()`, it return purely Python base objects
+        """
+        shelves_data = shelves or self.books_handler.shelves.values()
+        data = []
+
+        for shelf in shelves_data:
+            shelf_data = shelf.get_infos()
+            shelf_data["id"] = str(shelf_data["id"])
+            shelf_data["creation_date"] = shelf_data["creation_date"].strftime(
+                "%c"
+            )  # Convert datetime object into a string
+            shelf_data["books_ids"] = []
+            shelf_data["parents_shelves_ids"] = [
+                shelf.str_id() for shelf in shelf_data["parents_shelves"]
+            ]
+            if (
+                self.books_handler.default_shelf.str_id()
+                in shelf_data["parents_shelves_ids"]
+            ):
+                shelf_data["parents_shelves_ids"].remove(
+                    self.books_handler.default_shelf.str_id()
+                )
+            del shelf_data["children_shelves"]
+            del shelf_data["parents_shelves"]
+            for book in shelf_data["books"]:
+                shelf_data["books_ids"].append(book.str_id())
+
+            del shelf_data["books"]
+            shelf_data = self.books_handler._remove_empty_items(shelf_data)
+            data.append(shelf_data)
+
+        return data
+
+    def add_shelves_from_data(self, shelves_data: list[dict]):
+        """
+        Create shelves and add them to BooksHandler using their data
+
+        Parameters
+        ----------
+        - shelves_data(list[dict]): a list of shelves data
+        """
+        metadata = self.metadata.get("shelves") or self._default_metadata["shelves"]
+        deferred_adoption_data: dict[str, list[str]] = {}
+        for shelf_data in shelves_data:
+            # -- Convert creation_date into a datetime object --
+            if "creation_date" in shelf_data:
+                shelf_data["creation_date"] = datetime.strptime(
+                    shelf_data["creation_date"], "%c"
+                )
+            books = list(
+                self.books_handler.convert_books_ids(
+                    shelf_data.get("books_ids", [])
+                ).values()
+            )
+            shelf_data["books"] = books
+            shelf_data["id"] = uuid.UUID(shelf_data["id"])
+            self.new_shelf(**shelf_data)
+            deferred_adoption_data[str(shelf_data["id"])] = shelf_data.get(
+                "parents_shelves_ids", []
+            )
+        self.books_handler.defered_shelf_adoption(deferred_adoption_data)
+        meta_shelves_count = metadata.get("count")
+        shelves_data_count = len(shelves_data)
+
+        if meta_shelves_count != shelves_data_count:
+            self.logger.warning(
+                f"Shelves metadata declare shelves count={meta_shelves_count}, but {shelves_data} shelves have been loaded !"
+            )
+        self.fix_meta()
+
+    def fix_meta(self):
+        """
+        Fix the library metadata using the real books handler data and the default metadata
+        """
+        books_meta = {
+            "count": len(self.books_handler.books),
+            "version": self._default_metadata["books"]["version"],
+        }
+        shelves_meta = {
+            "count": len(self.books_handler.shelves),
+            "version": self._default_metadata["shelves"]["version"],
+        }
+
+        self.metadata = {
+            "books": books_meta,
+            "shelves": shelves_meta,
+            "version": self._default_metadata["metadata_version"],
+        }

@@ -38,8 +38,8 @@ class AppSystem:
         self.books.load_library_metadata(
             self.res_files.get_res("data.user.library_meta")
         )
-        self.books.load_books()
-        self.books.load_shelves()
+        self.books.load_and_add_books()
+        self.books.load_and_add_shelves()
 
         self.logger.info("Initialising application...")
         self.qt_app.aboutToQuit.connect(self.close_app)
