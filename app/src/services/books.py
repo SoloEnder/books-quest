@@ -835,16 +835,27 @@ class BooksService:
         data = self.load_shelves(custom_path)
         self.add_shelves_from_data(data)
 
-    def save_books(self, custom_path: str | None = None):
+    def save_books(self, custom_path: str | None = None, ignore_failure: bool = True):
         """
         Saves books data in a file.
 
         Parameters
         ----------
         - custom_path (str): the path of the file. If not given/equal to `None`, then the value in the files indexes is used
+        - ignore_failure (bool=True): whether to simply log exceptions or raise them
         """
         filepath = custom_path or self.res_files_api.get_res("data.user.books.books")
-        self.books_handler.save_books(filepath)
+        data = self.get_books_data()
+        try:
+            with open(filepath, "w", encoding="utf-8") as f:
+                json.dump(data, f)
+
+        except Exception:
+            if not ignore_failure:
+                raise
+            self.logger.exception(
+                f"Failed to save books data in {filepath} due to the following exception : "
+            )
 
     def save_shelves(self, custom_path: str | None = None):
         """
