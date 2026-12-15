@@ -717,7 +717,6 @@ class BooksService:
         Parameters
         ----------
         - books_data(list[dict]): a list of books data
-        - metadata: the metadata to use for those books data. If not given/equal to None, the `metadata` or the `default_metadata` are used
         - ignore_failures(bool=True): whether to ignore or not the books that could not be added (log the error and show an error pop up)
 
         Returns
