@@ -21,7 +21,10 @@ Unfortunately, Book Quest is currently only available for Windows or by building
 - Clone this repository (or download the source code):
 
 ```bash
-git clone https://github.com/SoloEnder/books-quest.git
+git clone --depth=1 https://github.com/SoloEnder/books-quest.git
+
+# Or, if you wan to have access to the latest features before they comes out to the main branch :
+git clone --depth=1 -b stable-not-released  https://github.com/SoloEnder/books-quest.git
 ```
 
 - Create and activate a Python virtual environment (optional, but recommended).
@@ -31,10 +34,10 @@ git clone https://github.com/SoloEnder/books-quest.git
 pip install -r requirements.txt
 ```
 
-- Then, run the `main.py` file:
+- Then execute the app:
 
 ```bash
-py main.py
+python main.py
 ```
 
 ## NOTE
