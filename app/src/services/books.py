@@ -973,7 +973,7 @@ class BooksService:
 
         if meta_shelves_count != shelves_data_count:
             self.logger.warning(
-                f"Shelves metadata declare shelves count={meta_shelves_count}, but {shelves_data} shelves have been loaded !"
+                f"Shelves metadata declare shelves count={meta_shelves_count}, but {shelves_data_count} shelves have been loaded !"
             )
         self.fix_meta()
 
