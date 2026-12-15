@@ -411,3 +411,4 @@ class ToolBar(QtWidgets.QToolBar):
         super().__init__(parent)
         self.my_actions = actions
         self.addAction(self.my_actions["close_page"])
+        self.addAction(self.my_actions["open_settings"])
