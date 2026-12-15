@@ -810,7 +810,7 @@ class BooksService:
         - ignore_failures(bool=True): whether to ignore or not the books that could not be added (log the error and show an error pop up)
         """
         data = self.load_books(custom_path)
-        self.metadata["books"] = self.add_books_from_data(data, ignore_failures)
+        self.add_books_from_data(data, ignore_failures)
 
     def load_shelves(self, custom_path: str | None = None):
         """
