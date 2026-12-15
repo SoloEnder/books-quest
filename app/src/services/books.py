@@ -798,16 +798,19 @@ class BooksService:
             f"Failed to add a total amount of {failures_count} books !",
         )
 
-    def load_and_add_books(self, custom_path: str | None = None):
+    def load_and_add_books(
+        self, custom_path: str | None = None, ignore_failures: bool = True
+    ):
         """
         Load books data from a file and add them to the BooksHandler
 
         Parameters
         ----------
         - custom_path (str): the path of the file. If not given/equal to `None`, then the value in the files indexes is used
+        - ignore_failures(bool=True): whether to ignore or not the books that could not be added (log the error and show an error pop up)
         """
         data = self.load_books(custom_path)
-        self.metadata["books"] = self.add_books_from_data(data)
+        self.metadata["books"] = self.add_books_from_data(data, ignore_failures)
 
     def load_shelves(self, custom_path: str | None = None):
         """
