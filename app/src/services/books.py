@@ -710,17 +710,14 @@ class BooksService:
 
         return data
 
-    def add_books_from_data(
-        self,
-        books_data: list[dict],
-    ):
+    def add_books_from_data(self, books_data: list[dict], ignore_failures: bool = True):
         """
         Create books from a list of books data, then add them to the BooksHandler
 
         Parameters
         ----------
         - books_data(list[dict]): a list of books data
-        - metadata: the metadata to use for those books data. If not given/equal to None, the `metadata` or the `default_metadata` are used
+        - ignore_failures(bool=True): whether to ignore or not the books that could not be added (log the error and show an error pop up)
 
         Returns
         - dict: books metadata based on the books real data
@@ -732,33 +729,51 @@ class BooksService:
             metadata.get("version", 1),
             self._default_metadata["books"]["version"],
         )
-
+        failures_count = 0
         for book_data in books_data:
-            book_data["id"] = uuid.UUID(book_data["id"])
+            try:
+                book_data["id"] = uuid.UUID(book_data["id"])
 
-            # -- Convert "creation_date" into a datetime object
-            if "creation_date" in book_data:
-                book_data["creation_date"] = datetime.strptime(
-                    book_data["creation_date"], "%Y-%m-%d %H:%M:%S"
-                )
-
-            book_data["reading_state"] = book_sys.Book.ReadingState[
-                book_data["reading_state"]
-            ]
-
-            # - The book read pages is the sum of all reading sessions read pages
-            # The line below prevent the 'read_pages' attr of a book from having a value
-            # Superior than the saved value, since each reading session of the book add it's 'read_pages'
-            # The book read pages is the sum of all reading sessions read pages
-            book_data["read_pages"] = 0
-            # If the books has reading sessions
-            if "reading_sessions" in book_data:
-                book_data["reading_sessions"] = (
-                    self.books_handler._deserialize_reading_sessions(
-                        book_data["reading_sessions"]
+                # -- Convert "creation_date" into a datetime object
+                if "creation_date" in book_data:
+                    book_data["creation_date"] = datetime.strptime(
+                        book_data["creation_date"], "%Y-%m-%d %H:%M:%S"
                     )
+
+                book_data["reading_state"] = book_sys.Book.ReadingState[
+                    book_data["reading_state"]
+                ]
+
+                # - The book read pages is the sum of all reading sessions read pages
+                # The line below prevent the 'read_pages' attr of a book from having a value
+                # Superior than the saved value, since each reading session of the book add it's 'read_pages'
+                # The book read pages is the sum of all reading sessions read pages
+                book_data["read_pages"] = 0
+                # If the books has reading sessions
+                if "reading_sessions" in book_data:
+                    book_data["reading_sessions"] = (
+                        self.books_handler._deserialize_reading_sessions(
+                            book_data["reading_sessions"]
+                        )
+                    )
+                self.new_book(**book_data)
+
+            except book_sys.BookExistsError:
+                if not ignore_failures:
+                    raise
+                self.logger.error(
+                    f"Failed to add book (ID={book_data.get('id')}) : another book with the same ID already exists"
                 )
-            self.new_book(**book_data)
+                failures_count += 1
+
+            except Exception:
+                if not ignore_failures:
+                    raise
+                failures_count += 1
+                self.logger.exception(f"Failed to add book ID={book_data.get('id')} :")
+
+        if failures_count:
+            self.books_addition_error(failures_count)
 
         metadata_books_count = metadata.get("count")
         books_data_count = len(books_data)
@@ -769,16 +784,33 @@ class BooksService:
             )
         self.fix_meta()
 
-    def load_and_add_books(self, custom_path: str | None = None):
+    def books_addition_error(self, failures_count: int):
+        """
+        Displays a error pop up (in english) that tell that a certain amount of books could not be loaded
+
+        Parameters
+        -----------
+        - failures_count (int): the amount of books that could not be loaded
+        """
+        QtWidgets.QMessageBox.critical(
+            None,
+            "Books Loading Error",
+            f"Failed to add a total amount of {failures_count} books !",
+        )
+
+    def load_and_add_books(
+        self, custom_path: str | None = None, ignore_failures: bool = True
+    ):
         """
         Load books data from a file and add them to the BooksHandler
 
         Parameters
         ----------
         - custom_path (str): the path of the file. If not given/equal to `None`, then the value in the files indexes is used
+        - ignore_failures(bool=True): whether to ignore or not the books that could not be added (log the error and show an error pop up)
         """
         data = self.load_books(custom_path)
-        self.metadata["books"] = self.add_books_from_data(data)
+        self.add_books_from_data(data, ignore_failures)
 
     def load_shelves(self, custom_path: str | None = None):
         """
@@ -944,7 +976,7 @@ class BooksService:
 
         if meta_shelves_count != shelves_data_count:
             self.logger.warning(
-                f"Shelves metadata declare shelves count={meta_shelves_count}, but {shelves_data} shelves have been loaded !"
+                f"Shelves metadata declare shelves count={meta_shelves_count}, but {shelves_data_count} shelves have been loaded !"
             )
         self.fix_meta()
 
