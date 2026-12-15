@@ -773,6 +773,9 @@ class BooksService:
                 failures_count += 1
                 self.logger.exception(f"Failed to add book ID={book_data.get('id')} :")
 
+        if failures_count:
+            self.books_addition_error(failures_count)
+
         metadata_books_count = metadata.get("count")
         books_data_count = len(books_data)
 
@@ -781,6 +784,20 @@ class BooksService:
                 f"Books metadata declare books count = {metadata_books_count}, but {books_data_count} have been added !"
             )
         self.fix_meta()
+
+    def books_addition_error(self, failures_count: int):
+        """
+        Displays a error pop up (in english) that tell that a certain amount of books could not be loaded
+
+        Parameters
+        -----------
+        - failures_count (int): the amount of books that could not be loaded
+        """
+        QtWidgets.QMessageBox.critical(
+            None,
+            "Books Loading Error",
+            f"Failed to add a total amount of {failures_count} books !",
+        )
 
     def load_and_add_books(self, custom_path: str | None = None):
         """
