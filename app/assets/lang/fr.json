@@ -1,5 +1,13 @@
 {
   "shared": {
+    "time_units": {
+      "seconds": "secondes",
+      "seconds_abbreviated": "s",
+      "minutes": "minutes",
+      "minutes_abbreviated": "min",
+      "hours": "heures",
+      "hours_abbreviated": "h"
+    },
     "actions": {
       "add": "Ajouter",
       "edit": "Modifier",
@@ -42,21 +50,57 @@
     },
     "infos": {
       "type": "Type",
-      "status": "Status",
+      "status": "Status : ",
       "title": "Titre : ",
       "author": "Auteur : ",
       "edition": "Edition : ",
       "summary": "Résumé : ",
-      "pages_count": "Nombre total de pages :"
+      "pages_count": "Nombre total de pages :",
+      "pages_count_args": "/f:<count>/f pages"
     }
   },
+  "sort_options": {
+    "name_az": "Trier Par Nom (A-Z)",
+    "name_za": "Trier Par Nom (Z-A)",
+    "least_recent": "Date de Création (Moins Récent)",
+    "most_recent": "Date de Création (Plus Récent)"
+  },
+  "reading_session": {
+    "summary_viewer": {
+      "title": "Résumé de session de lecture",
+      "read_pages_in_time": "Vous avez lu <b>/f:<pages_read>/f<b> pages en <b>/f:<duration>/f</b>",
+      "reading_speed_hours": "Vous lisez <b>/f:<reading_speed>/f</b> pages par heures",
+      "estimated_remaining_time": "Le temps estimé avant la fin est de <b>/f:<remaining_time>/f</b>",
+      "finished_reading_msg": "Bravo, vous avez finit de lire <b>'/f:<book_title>/f</b>' !"
+    },
+    "warn_sessions_preservation": {
+      "title": "Confirmer la suppression des sessions",
+      "message": "Ce livre a /f:<sessions_count>/f sessions de lectures\nModifier l'état de lecture de ce livre les supprimera !"
+    },
+    "session_editor_title": "Reading session editor",
+    "header": "Sessions de lectures : ",
+    "current_page": "Page actuelle : ",
+    "book_currently_read": "Lecture de '/f:<book_title>/f'...",
+    "save": "Sauvegarder la session",
+    "duration_hours": "Durée de la session (hours) : ",
+    "duration_minutes": "Durée de la session (minutes) : ",
+    "duration_seconds": "Durée de la session (seconds) : ",
+    "book_finished": "Tout lut !"
+  },
+  "timer": {
+    "pause": "Pause",
+    "resume": "Reprendre"
+  },
   "book": {
+    "done_reading": "Vous avez finit de lire ce livre !",
+    "read": "Lire",
     "infos": {
       "object_type": "Livre",
-      "alr_read_pages": "Pages lues : ",
+      "read_pages": "Pages lues : ",
       "starting_read_date": "Lecture commencé le : ",
       "end_read_date": "Lecture terminée le : ",
       "shelfs_selection": "Etagères : ",
+      "reading_state_header": "Statut de lecture : ",
       "reading_state": {
         "unread": "Non lut",
         "finished": "Terminé",
@@ -70,14 +114,19 @@
       "book_edition_success": "Livre modifié !",
       "book_already_exists": "Un ou plusieurs livres avec ce noms ont été trouvés",
       "book_deletion": "Suppression de /f:<count>/f livres(s)...",
-      "book_deletion_error": "Livre introuvable !"
+      "book_deletion_error": "Livre introuvable !",
+      "invalid_pages_count": "Le nombre total de pages est invalide",
+      "invalid_read_pages_count": {
+        "negative": "Le nombre de pages luent est invalide",
+        "too_high": "Le nombre de pages luent doit être inférieur au nombre total de pages !"
+      }
     }
   },
   "shelf": {
     "infos": {
       "object_type": "Etagère",
-      "title": "Title : ",
-      "default_shelf_title": "Tout les livres"
+      "title": "Titre : ",
+      "default_shelf_title": "Votre Bibliothèque"
     },
     "msg": {
       "invalid_title": "Titre d'étagère non valide",
@@ -100,7 +149,8 @@
       "latest_release_infos": {
         "request_timed_out": "Impossible d'obtenir les informations de la dernière release, car l'API à mis trop de temps à répondre.",
         "httperr": "Impossible d'obtenir les informations de la dernière release : /f:<httperr>/f"
-      }
+      },
+      "unable_to_check_for_updates": "Impossible de vérifier les mises à jour"
     },
     "infos": {
       "up_to_date": "Books Quest est à jour",
@@ -132,6 +182,12 @@
           "section_description": "Paramètres concernant la langue de l'interface",
           "edit_current_lang": "Modifier la langue d'affichage"
         }
+      },
+      "readings": {
+        "section_title": "Lecture",
+        "section_description": "Paramères relatifs aux sessions de lectures",
+        "show_session_summary_after_reading": "Afficher le résumé de la session après la lecture",
+        "show_congratulation_message_when_finishing_book": "Afficher un message de félicitation quand un livre est entièrement lus"
       },
       "update": {
         "section_title": "Mises à jour",

@@ -3,14 +3,13 @@ import logging
 import os
 import shutil
 import uuid
-from typing import Literal
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from app.src import book_sys, langs_handler, resources_handler, settings_handler
-from app.ui import qt_signals_handler
+from app.src import api, book_sys
 from app.ui.main_pages import base_page
 from app.utils import images_tools, utils_funcs
+from app.utils.contexts import EditorMode
 
 
 class EditionModeNotEnabled(Exception):
@@ -29,47 +28,32 @@ class BookCreationPage(base_page.BasePage):
     def __init__(
         self,
         parent: QtWidgets.QWidget,
-        books_handler: book_sys.BooksHandler,
-        res_handler: resources_handler.RessourcesHandler,
-        qt_signals_handler: qt_signals_handler.QtSignalsHandler,
-        settings_handler: settings_handler.SettingsHandler,
-        langs_handler: langs_handler.LangsHandler,
+        api: api.API,
         **kwargs,
     ):
         super().__init__(
             parent,
-            res_handler,
-            settings_handler,
-            langs_handler,
-            qt_signals_handler,
+            api,
         )
-        self.books_handler = books_handler
-        self._edition_mode_enabled = kwargs.get("edition_mode_enabled", False)
-        self._book: book_sys.Book | None = kwargs.get("book", None)
+        self.books = self.api.books
+        self.__editor_mode: EditorMode = EditorMode.CREATION
+
+        if kwargs.get("book"):
+            self.__editor_mode = EditorMode.EDITION
+            self.__book: book_sys.Book = kwargs["book"]
         self.variables_kw = {**kwargs}
 
         self.PAGE_NAME = "BOOK_CREATION_PAGE"
         self.logger = logging.getLogger(__name__)
-        self.logger.debug(f"{self._edition_mode_enabled=}")
-        self.logger.debug(f"{self._book=}")
-
-        if self._edition_mode_enabled and not self._book:
-            self.logger.info(
-                f"Page {self.PAGE_NAME} called in edition mode, but no book provided for edition !"
-            )
-            raise ValueError(
-                f"Page {self.PAGE_NAME} called in edition mode, but no book provided for edition !"
-            )
-
-        self.icons_folder = self.res_handler.get_res("assets.icons")
+        self.icons_folder = self.res_files.get_res("assets.icons")
         self.today_date_dt = dt.date.today()
 
         self.basic_book_infos = {
-            "title": self.langs_handler.tr("shared.infos.title"),
-            "authors": self.langs_handler.tr("shared.infos.author"),
-            "edition": self.langs_handler.tr("shared.infos.edition"),
-            "summary": self.langs_handler.tr("shared.infos.summary"),
-            "tot_pages": self.langs_handler.tr("shared.infos.pages_count"),
+            "title": self.langs.tr("shared.infos.title"),
+            "authors": self.langs.tr("shared.infos.author"),
+            "edition": self.langs.tr("shared.infos.edition"),
+            "summary": self.langs.tr("shared.infos.summary"),
+            "tot_pages": self.langs.tr("shared.infos.pages_count"),
         }
         self.basic_book_info_ew = {}
         self.left_alignment = QtCore.Qt.AlignmentFlag.AlignLeft
@@ -77,24 +61,24 @@ class BookCreationPage(base_page.BasePage):
 
         # Cover widgets
         self.default_cover_img = os.path.join(
-            self.res_handler.get_res("assets.defaults_covers.book")
+            self.res_files.get_res("assets.defaults_covers.book")
         )
         self.cover_image = self.default_cover_img
         self.book_cover_lb = QtWidgets.QLabel()
         self.book_cover_lb.setPixmap(QtGui.QPixmap(self.default_cover_img))
         self.edit_cover_b = QtWidgets.QPushButton(
-            self.langs_handler.tr("shared.actions.edit_cover")
+            self.langs.tr("shared.actions.edit_cover")
         )
         self.edit_cover_b.setIcon(
-            images_tools.get_svg(self.res_handler.get_res("assets.icons.edit"))
+            images_tools.get_svg_icon(self.res_files.get_res("assets.icons.edit"))
         )
         self.edit_cover_b.setSizePolicy(QtWidgets.QSizePolicy())
         self.edit_cover_b.clicked.connect(self.set_book_cover)
         self.restore_default_cover_b = QtWidgets.QPushButton(
-            self.langs_handler.tr("shared.actions.restore_default_cover")
+            self.langs.tr("shared.actions.restore_default_cover")
         )
         self.restore_default_cover_b.setIcon(
-            images_tools.get_svg(self.res_handler.get_res("assets.icons.remove_img"))
+            images_tools.get_svg_icon(self.res_files.get_res("assets.icons.remove_img"))
         )
         self.restore_default_cover_b.clicked.connect(self.restore_default_cover)
 
@@ -112,6 +96,7 @@ class BookCreationPage(base_page.BasePage):
 
             elif key == "tot_pages":
                 ew.textEdited.connect(lambda: self.check_int(ew.text(), ew))  # type: ignore
+                ew.setText("1")
 
             ew.setMaximumWidth(300)
             self.main_lyt.addWidget(lb, row, 0)
@@ -120,66 +105,72 @@ class BookCreationPage(base_page.BasePage):
             row += 1
 
         # Book status widgets
-        self.book_status_lb = QtWidgets.QLabel(
-            self.langs_handler.tr("shared.infos.status")
+        self.reading_state_lb = QtWidgets.QLabel(
+            self.langs.tr("book.infos.reading_state_header")
         )
-        self.book_status_combob = QtWidgets.QComboBox()
-        self.book_status_combob.addItem(
-            self.langs_handler.tr("book.infos.reading_state.unread"), "unread"
+        self.book_reading_state_combob = QtWidgets.QComboBox()
+        self.book_reading_state_combob.addItem(
+            self.langs.tr("book.infos.reading_state.unread"),
+            book_sys.Book.ReadingState.UNREAD,
         )
-        self.book_status_combob.addItem(
-            self.langs_handler.tr("book.infos.reading_state.currently_reading"),
-            "on_reading",
+        self.book_reading_state_combob.addItem(
+            self.langs.tr("book.infos.reading_state.currently_reading"),
+            book_sys.Book.ReadingState.CURRENTLY_READING,
         )
-        self.book_status_combob.addItem(
-            self.langs_handler.tr("book.infos.reading_state.finished"), "finished"
+        self.book_reading_state_combob.addItem(
+            self.langs.tr("book.infos.reading_state.finished"),
+            book_sys.Book.ReadingState.FINISHED,
         )
-        self.book_status_combob.currentIndexChanged.connect(
-            lambda: self.set_book_status(self.book_status_combob.currentData())
+        self.book_reading_state_combob.currentIndexChanged.connect(
+            lambda: self.set_book_status(self.book_reading_state_combob.currentData())
         )
-        self.book_status_widget = QtWidgets.QWidget(self)
-        self.book_status_widget_layout = QtWidgets.QGridLayout()
-        self.book_status_widget.setLayout(self.book_status_widget_layout)
-        self.alr_read_pages_lb = QtWidgets.QLabel(
-            self.langs_handler.tr("book.infos.alr_read_pages")
+        self.book_reading_state_widget = QtWidgets.QWidget(self)
+        self.book_reading_state_widget_layout = QtWidgets.QGridLayout()
+        self.book_reading_state_widget.setLayout(self.book_reading_state_widget_layout)
+        self.read_pages_lb = QtWidgets.QLabel(self.langs.tr("book.infos.read_pages"))
+        self.read_pages_le = QtWidgets.QLineEdit("0")
+        self.read_pages_le.textEdited.connect(
+            lambda: self.check_int(self.read_pages_le.text(), self.read_pages_le)
         )
-        self.alr_read_pages_le = QtWidgets.QLineEdit()
-        self.alr_read_pages_le.textEdited.connect(
-            lambda: self.check_int(
-                self.alr_read_pages_le.text(), self.alr_read_pages_le
-            )
-        )
-        self.alr_read_pages_le.setMaximumWidth(300)
+        self.read_pages_le.setMaximumWidth(300)
         self.today_date = QtCore.QDate(
             self.today_date_dt.year, self.today_date_dt.month, self.today_date_dt.day
         )
         self.starting_read_date_lb = QtWidgets.QLabel(
-            self.langs_handler.tr("book.infos.starting_read_date")
+            self.langs.tr("book.infos.starting_read_date")
         )
         self.starting_read_date_de = QtWidgets.QDateEdit()
         self.starting_read_date_de.setDate(self.today_date)
         self.starting_read_date_de.setMaximumDate(self.today_date)
         self.starting_read_date_de.setCalendarPopup(True)
         self.starting_read_date_de.setMaximumWidth(300)
+        # -- Automatically sets the minimum date for book end read date as the starting read date --
+        self.starting_read_date_de.dateChanged.connect(self.set_end_read_min_date)
         self.end_read_date_lb = QtWidgets.QLabel(
-            self.langs_handler.tr("book.infos.end_read_date")
+            self.langs.tr("book.infos.end_read_date")
         )
         self.end_read_date_de = QtWidgets.QDateEdit()
         self.end_read_date_de.setDate(self.today_date)
         self.end_read_date_de.setMaximumDate(self.today_date)
         self.end_read_date_de.setCalendarPopup(True)
         self.end_read_date_de.setMaximumWidth(300)
-        self.set_book_status("unread")
-        self.book_status_widget_layout.addWidget(self.alr_read_pages_lb, 0, 0)
-        self.book_status_widget_layout.addWidget(self.alr_read_pages_le, 0, 1)
-        self.book_status_widget_layout.addWidget(self.starting_read_date_lb, 1, 0)
-        self.book_status_widget_layout.addWidget(self.starting_read_date_de, 1, 1)
-        self.book_status_widget_layout.addWidget(self.end_read_date_lb, 2, 0)
-        self.book_status_widget_layout.addWidget(self.end_read_date_de, 2, 1)
+        # Prevent starting read date from being superior than end reading date
+        self.end_read_date_de.dateChanged.connect(self.set_starting_read_max_date)
+        self.set_book_status(book_sys.Book.ReadingState.UNREAD)
+        self.book_reading_state_widget_layout.addWidget(self.read_pages_lb, 0, 0)
+        self.book_reading_state_widget_layout.addWidget(self.read_pages_le, 0, 1)
+        self.book_reading_state_widget_layout.addWidget(
+            self.starting_read_date_lb, 1, 0
+        )
+        self.book_reading_state_widget_layout.addWidget(
+            self.starting_read_date_de, 1, 1
+        )
+        self.book_reading_state_widget_layout.addWidget(self.end_read_date_lb, 2, 0)
+        self.book_reading_state_widget_layout.addWidget(self.end_read_date_de, 2, 1)
 
         # Shelfs widgets
         self.shelfs_selection_lb = QtWidgets.QLabel(
-            self.langs_handler.tr("book.infos.shelfs_selection")
+            self.langs.tr("book.infos.shelfs_selection")
         )
         self.shelfs_selection_cbs = {}
         self.shelfs_selection_widget = QtWidgets.QWidget(self)
@@ -193,26 +184,20 @@ class BookCreationPage(base_page.BasePage):
         self.shelfs_selection_scroll_area.setWidgetResizable(True)
         self.shelfs_selection_scroll_area.setWidget(self.shelfs_selection_widget)
 
-        for shelf in self.books_handler.shelves.values():
-            shelf_cb = QtWidgets.QCheckBox(
-                utils_funcs.add_title_suffix(shelf.title, shelf.title_suffix)
-            )
+        for shelf in self.books.books_handler.shelves.values():
+            shelf_cb = QtWidgets.QCheckBox(shelf.title)
             self.shelfs_selection_cbs[shelf.str_id()] = shelf_cb
             self.shelfs_selection_layout.addWidget(shelf_cb)
 
         self.existence_msgbox = QtWidgets.QMessageBox()
-        self.cancel_b = self.existence_msgbox.addButton(
-            self.langs_handler.tr("shared.actions.cancel"),
-            QtWidgets.QMessageBox.ButtonRole.RejectRole,
+        self.existence_msgbox.setStandardButtons(
+            QtWidgets.QMessageBox.StandardButton.Cancel
+            | QtWidgets.QMessageBox.StandardButton.Yes
         )
-        self.rename_b = self.existence_msgbox.addButton(
-            self.langs_handler.tr("shared.actions.rename"),
-            QtWidgets.QMessageBox.ButtonRole.AcceptRole,
-        )
-        self.existence_msgbox.setText(self.langs_handler.tr("shared.msg.add_confirm"))
+        self.existence_msgbox.setText(self.langs.tr("shared.msg.add_confirm"))
 
-        self.add_b = QtWidgets.QPushButton(self.langs_handler.tr("shared.actions.done"))
-        self.add_b.clicked.connect(self.create_book)
+        self.add_b = QtWidgets.QPushButton(self.langs.tr("shared.actions.done"))
+        self.add_b.clicked.connect(self.save_modifications)
 
         # Add the widgets
         self.main_lyt.addWidget(self.book_cover_lb, 0, 0)
@@ -220,12 +205,12 @@ class BookCreationPage(base_page.BasePage):
         self.main_lyt.addWidget(
             self.restore_default_cover_b, 2, 0, QtCore.Qt.AlignmentFlag.AlignLeft
         )
-        self.main_lyt.addWidget(self.book_status_lb, self.main_lyt.rowCount() + 1, 0)
+        self.main_lyt.addWidget(self.reading_state_lb, self.main_lyt.rowCount() + 1, 0)
         self.main_lyt.addWidget(
-            self.book_status_combob, self.main_lyt.rowCount() + 1, 0
+            self.book_reading_state_combob, self.main_lyt.rowCount() + 1, 0
         )
         self.main_lyt.addWidget(
-            self.book_status_widget,
+            self.book_reading_state_widget,
             self.main_lyt.rowCount() + 1,
             0,
             2,
@@ -240,40 +225,34 @@ class BookCreationPage(base_page.BasePage):
             0,
         )
         self.main_lyt.addWidget(self.add_b, self.main_lyt.rowCount() + 1, 0)
-        if self._edition_mode_enabled:
+        if self.__editor_mode == EditorMode.EDITION:
             self.apply_edition_mode()
 
-    @property
-    def edition_mode_enabled(self):
+    def get_editor_mode(self):
         """Getter of property 'edition_mode_enabled'"""
-        return self._edition_mode_enabled
+        return self.__editor_mode
 
-    @edition_mode_enabled.setter
-    def edition_mode_enabled(self, new_value: bool):
+    def set_creation_mode(self):
         """
-        Setter of property 'edition_mode_enabled'
+        Configure the editor to book creation
         """
+        self.__editor_mode = EditorMode.CREATION
+        delattr(self, "__book")
+        self.apply_creation_mode()
 
-        if isinstance(new_value, bool):
-            self._edition_mode_enabled = new_value
-
-            if self._edition_mode_enabled:
-                self.apply_edition_mode()
-
-            else:
-                self.apply_creation_mode()
-
-        else:
-            raise ValueError(
-                f"Wrong value given to 'edition_mode_enabled': {new_value}"
-            )
+    def set_edition_mode(self, book: book_sys.Book):
+        """
+        Configure the editor to book edition
+        """
+        self.__editor_mode = EditorMode.EDITION
+        self.book = book
 
     @property
     def book(self):
         """
         Getter of property 'book'
         """
-        return self._book
+        return self.__book
 
     @book.setter
     def book(self, new_value: book_sys.Book):
@@ -281,27 +260,37 @@ class BookCreationPage(base_page.BasePage):
         Setter of property 'book'
         """
         if isinstance(new_value, book_sys.Book):
-            if self.edition_mode_enabled:
-                self._book = new_value
-                self.apply_edition_mode()
-
-            else:
+            if self.__editor_mode != EditorMode.EDITION:
                 raise EditionModeNotEnabled(
                     "Couldn't set value of 'BookCreationPage.book' while edition mode isn't enabled"
                 )
+            self.__book = new_value
+            self.apply_edition_mode()
 
         else:
-            raise ValueError(
-                f"Wrong value given for 'BookCreationPage.book' : {new_value}"
-            )
+            raise ValueError(f"Wrong value given to setter of `book` : {new_value}")
 
     def apply_creation_mode(self):
         """
         Switch the page to normal mode
         """
 
-        self.logger.info("Appling normal mode...")
-        self.qt_signals_handler.switch_page_sg.emit("BOOK_CREATION_PAGE", True, {})
+        self.logger.info("Switching to CREATION mode...")
+        self.qt_signals.emit_signal("switch_page_sg", "BOOK_CREATION_PAGE", True, {})
+
+    @QtCore.Slot()
+    def set_starting_read_max_date(self):
+        """
+        Sets the maximum starting reading date to the current end read date
+        """
+        self.starting_read_date_de.setMaximumDate(self.end_read_date_de.date())
+
+    @QtCore.Slot()
+    def set_end_read_min_date(self):
+        """
+        Sets the minimum date for end reading date to the current value of starting read date
+        """
+        self.end_read_date_de.setMinimumDate(self.starting_read_date_de.date())
 
     def apply_edition_mode(self):
         """
@@ -311,8 +300,7 @@ class BookCreationPage(base_page.BasePage):
         self.logger.info("Appling edition mode...")
         if self.book:
             self.cover_image = (
-                self.books_handler.get_book_cover_path(self.book, False)
-                or self.default_cover_img
+                self.books.get_book_cover_path(self.book) or self.default_cover_img
             )
             self.book_cover_lb.setPixmap(QtGui.QPixmap(self.cover_image))
             for book_attr in self.basic_book_infos:
@@ -322,22 +310,19 @@ class BookCreationPage(base_page.BasePage):
                 )
 
             combob_choices_indexes = {
-                "unread": 0,
-                "on_reading": 1,
-                "finished": 2,
+                "UNREAD": 0,
+                "CURRENTLY_READING": 1,
+                "FINISHED": 2,
             }
-            self.book_status_combob.setCurrentIndex(
-                combob_choices_indexes[getattr(self.book, "status", "unread")]
+            self.book_reading_state_combob.setCurrentIndex(
+                combob_choices_indexes[self.book.reading_state.value]
             )
-            self.alr_read_pages_le.setText(self.book.alr_read_pages or "0")
+            self.read_pages_le.setText(str(self.book.read_pages))
 
             if self.book.starting_read_date:
                 starting_read_date_dt = QtCore.QDate()
                 starting_read_date_dt = starting_read_date_dt.fromString(
                     self.book.starting_read_date, QtCore.Qt.DateFormat.ISODate
-                )
-                self.logger.debug(
-                    f"Book started read at {starting_read_date_dt.currentDate()}"
                 )
 
             else:
@@ -358,25 +343,26 @@ class BookCreationPage(base_page.BasePage):
             for shelf in self.book._parents_shelves:
                 self.shelfs_selection_cbs[shelf.str_id()].setChecked(True)
 
-    def set_book_status(self, status: Literal["finished", "on_reading", "unread"]):
+    def set_book_status(self, status: book_sys.Book.ReadingState):
         """
         Set the book status and draw the appriopriate widgets
 
         Args:
-        - status (str): the book status ("finished", "on_read" or "unread")
+        - status (Book.ReadingState): the book reading state
         """
-        if status == "finished":
-            self.alr_read_pages_le.setEnabled(False)
+        if status == book_sys.Book.ReadingState.FINISHED:
+            self.read_pages_le.setEnabled(False)
             self.starting_read_date_de.setEnabled(True)
             self.end_read_date_de.setEnabled(True)
 
-        elif status == "on_reading":
-            self.alr_read_pages_le.setEnabled(True)
+        elif status == book_sys.Book.ReadingState.CURRENTLY_READING:
+            self.read_pages_le.setEnabled(True)
             self.starting_read_date_de.setEnabled(True)
             self.end_read_date_de.setEnabled(False)
 
-        elif status == "unread":
-            self.alr_read_pages_le.setEnabled(False)
+        elif status == book_sys.Book.ReadingState.UNREAD:
+            self.read_pages_le.setEnabled(False)
+            self.read_pages_le.setText("0")
             self.starting_read_date_de.setEnabled(False)
             self.end_read_date_de.setEnabled(False)
 
@@ -403,16 +389,15 @@ class BookCreationPage(base_page.BasePage):
         self.book_cover_lb.setPixmap(QtGui.QPixmap(self.default_cover_img))
 
     def set_book_cover(self):
-        infos = images_tools.select_image()
+        """
+        Displays a files picker, allowing user to select an image as cover.
+        The selected images is then redimensionned and set as the current cover.
+        """
+        final_infos = self.books.select_book_cover()
 
-        if infos:
-            if infos[0]:
-                final_infos = images_tools.prepare_image(
-                    infos[0],
-                    os.path.join(self.res_handler.get_res("tmp"), "book_cover.png"),
-                )
-                self.cover_image = final_infos[0]
-                self.book_cover_lb.setPixmap(QtGui.QPixmap(self.cover_image))
+        if final_infos:
+            self.cover_image = final_infos[0]
+            self.book_cover_lb.setPixmap(QtGui.QPixmap(self.cover_image))
 
     def set_cover_lb_pixmap(self, new_path):
         self.book_cover_lb.setPixmap(QtGui.QPixmap(self.cover_image))
@@ -422,11 +407,11 @@ class BookCreationPage(base_page.BasePage):
         Set the cover image to the default value
         """
         # -- Removes the previous cover file
-        if self.edition_mode_enabled:
-            book_cover = self.books_handler.get_book_cover_path(self.book, False)  # type: ignore
+        if self.__editor_mode == EditorMode.EDITION:
+            book_cover = self.books.get_book_cover_path(self.book, False)  # type: ignore
 
             if book_cover:
-                self.books_handler._delete_cover(book_cover)
+                self.res_files.delete(book_cover)
         self.cover_image = self.default_cover_img
         self.set_cover_lb_pixmap(self.cover_image)
 
@@ -436,26 +421,17 @@ class BookCreationPage(base_page.BasePage):
         In edition mode, this method checks if the book title/author has been modified before get the matches
         """
         matches = []
-        if self.edition_mode_enabled and self.book:
-            if self.book.title != title:
-                self.logger.debug(
-                    "Searching for matches in EDITION mode because Book title has been modified !"
-                )
-                matches = self.books_handler.get_books(
+        if self.__editor_mode == EditorMode.EDITION:
+            if self.book.title != title or self.book.authors != authors:
+                matches = self.books.books_handler.get_books(
                     title=(title, True, False), authors=(authors, True, False)
                 )
 
-            elif self.book.authors != authors:
-                self.logger.debug(
-                    "Searching for matches in EDITION mode because Book authors has been modified !"
-                )
-                matches = self.books_handler.get_books(
-                    title=(title, True, False), authors=(authors, True, False)
-                )
-
-        elif not self.edition_mode_enabled:
-            self.logger.debug("Searching for matches...")
-            matches = self.books_handler.get_books(
+        else:
+            self.logger.debug(
+                "Searching for books the same title and authors as the currently being created book..."
+            )
+            matches = self.books.books_handler.get_books(
                 title=(title, True, False), authors=(authors, True, False)
             )
 
@@ -471,7 +447,6 @@ class BookCreationPage(base_page.BasePage):
         - dest_path (str): the path where to moves the cover
         - set_as_new (bool=True): wether to set `dest_path` as the current book cover
         """
-        self.logger.debug(f"Final book cover path : {dest_path}")
         shutil.copy2(
             cover_path,
             dest_path,
@@ -479,6 +454,106 @@ class BookCreationPage(base_page.BasePage):
         if set_as_new:
             self.cover_image = dest_path
             self.set_cover_lb_pixmap(self.cover_image)
+
+    def attach_cover(self, id: str):
+        """
+        Attach the current cover to the book that has 'id' as ID
+        """
+        try:
+            self.books.set_cover_for_book(id)
+
+        except FileNotFoundError:
+            self.logger.error(
+                f"Could not attach cover file to book (ID='{id}') : File not found"
+            )
+            self.qt_signals.emit_signal(
+                "notify_sg", "error", "Cover not found", "Cover file not found", ""
+            )
+            return
+
+        except PermissionError:
+            self.logger.error(
+                f"Could not attach cover to book (ID='{id}') : Permission denied"
+            )
+            self.qt_signals.emit_signal(
+                "notify_sg",
+                "error",
+                "Permission denied",
+                "Access to cover file denied !",
+                "",
+            )
+            return
+
+        except FileExistsError:
+            self.qt_signals.emit_signal(
+                "notify_sg",
+                "error",
+                "Cover Exists",
+                "A cover file already exists for this book !",
+            )
+
+    def get_reading_sessions(self):
+        """
+        Return an list of the reading sessions of the current book
+        """
+        if self.__editor_mode == EditorMode.CREATION:
+            return {}
+
+        return list(self.book.reading_sessions.values())
+
+    def warn_for_sessions_preservation(self, sessions_count: int = 1):
+        """
+        Shows an pop-up to warn the user that the reading sessions of the currently edited book will be deleted
+        Returns `True` if the user accepted, else `False`
+
+        Parameters
+        ----------
+        - sessions_count: the number of reading sessions
+        """
+        response = QtWidgets.QMessageBox.warning(
+            self,
+            self.langs.tr("reading_session.warn_sessions_preservation.title"),
+            self.langs.tr(
+                "reading_session.warn_sessions_preservation.message",
+                sessions_count=sessions_count,
+            ),
+            QtWidgets.QMessageBox.StandardButton.Cancel,
+            QtWidgets.QMessageBox.StandardButton.Ok,
+        )
+
+        return response == QtWidgets.QMessageBox.StandardButton.Ok
+
+    def check_reading_state(
+        self, reading_sessions, reading_state: book_sys.Book.ReadingState
+    ) -> bool:
+        """
+        Check if the new reading state set is compatible with the book current reading state
+
+        Parameters
+        -----------
+        reading_sessions: the reading sessions of the book
+        reading_state: the reading state that has been set by the user
+
+        Returns
+        -------
+        bool: wether this reading state can be set without erasing the reading sessions history
+        """
+        if reading_sessions and reading_state == book_sys.Book.ReadingState.UNREAD:
+            return False
+
+        return True
+
+    def is_reading_state_edited(
+        self,
+        reading_state: book_sys.Book.ReadingState,
+    ) -> bool:
+        """
+        In EDITION mode, checks if the reading state of the books has been modfied
+        """
+        return (
+            self.__editor_mode == EditorMode.EDITION
+            and reading_state != self.book.reading_state
+        )
 
     def get_book_infos(self):
         books_infos = {}
@@ -488,7 +563,18 @@ class BookCreationPage(base_page.BasePage):
                 text = w.text()
 
                 if key == "tot_pages":
-                    books_infos[key] = text if text else 0
+                    value = int(text) if text else 1
+
+                    if value <= 0:
+                        self.qt_signals.emit_signal(
+                            "notify_sg",
+                            "error",
+                            "Books Quest",
+                            self.langs.tr("book.msg.invalid_pages_count"),
+                            "",
+                        )
+                        return
+                    books_infos[key] = value
 
                 else:
                     if text:
@@ -501,72 +587,61 @@ class BookCreationPage(base_page.BasePage):
                     books_infos[key] = text
 
         if not books_infos.get("title"):
-            self.qt_signals_handler.notify_sg.emit(
-                "error", "", self.langs_handler.tr("book.msg.invalid_title"), ""
+            self.qt_signals.emit_signal(
+                "notify_sg", "error", "", self.langs.tr("book.msg.invalid_title"), ""
             )
             return
 
         matches = self.get_matches(books_infos["title"], books_infos.get("authors"))
 
         if matches:
-            title_suffix = utils_funcs.get_title_suffix(matches)
             self.logger.debug(
-                f"Found {title_suffix} {[x.id for x in matches]} books which have the same authors and the same title that the on creating book !"
+                f"Found {len(matches)} {[x.id for x in matches]} books which have the same authors and the same title that the on creating book !"
             )
             self.existence_msgbox.setInformativeText(
-                f"{self.langs_handler.tr('book.msg.book_already_exists')} ({title_suffix})\n{self.langs_handler.tr('shared.msg.renaming_future')} '{books_infos.get('title')} ({title_suffix})'"
+                f"{self.langs.tr('book.msg.book_already_exists')} ({len(matches)})"
             )
-            self.existence_msgbox.exec()
+            choice = self.existence_msgbox.exec()
 
-            if self.existence_msgbox.clickedButton() == self.rename_b:
-                books_infos["title_suffix"] = title_suffix
-
-            else:
+            if choice == QtWidgets.QMessageBox.StandardButton.Cancel:
                 return
 
         books_infos["id"] = uuid.uuid4()
 
         # If in edition mode, the ID of the currently being edited book is used
-        if self.edition_mode_enabled:
+        if self.__editor_mode == EditorMode.EDITION:
             books_infos["id"] = self.book.id  # type: ignore
 
-        cover_dest_path = os.path.join(
-            self.res_handler.get_res("data.user.books.covers"),
-            f"{str(books_infos['id'])}.png",
-        )
+        books_infos["reading_state"] = self.book_reading_state_combob.currentData()
 
-        # Checking if the final cover path and the current cover path are different (very important)
-        #
-        if not self.is_original_cover():
-            try:
-                self.copy_book_cover(self.cover_image, cover_dest_path)
+        # Get book reading sessions
+        sessions = self.get_reading_sessions()
+        # Remove readings session if the book's reading state has been edited
+        if self.is_reading_state_edited(books_infos["reading_state"]) and sessions:
+            _continue = self.warn_for_sessions_preservation(
+                len(sessions)
+            )  # Ask for user confirmation
+            if _continue:
+                sessions = []
 
-            except FileNotFoundError:
-                self.logger.error(
-                    "Could not copy cover file to books covers folder : file not found"
-                )
-                self.qt_signals_handler.notify_sg.emit(
-                    "error", "Cover not found", "Cover file not found", ""
-                )
-                return
+            else:
+                return {}
+        books_infos["reading_sessions"] = sessions
 
-            except PermissionError:
-                self.logger.error(
-                    "Could not copy cover file to books covers folder : Permission denied"
-                )
-                self.qt_signals_handler.notify_sg.emit(
+        if self.read_pages_le.isEnabled():
+            text = self.read_pages_le.text()
+            books_infos["read_pages"] = int(text) if text else 0
+
+            # Checking if read pages are less than total pages
+            if books_infos["read_pages"] > books_infos["tot_pages"]:
+                self.qt_signals.emit_signal(
+                    "notify_sg",
                     "error",
-                    "Permission denied",
-                    "Access to original cover file denied",
+                    "Books Quest",
+                    self.langs.tr("book.msg.invalid_read_pages_count.too_high"),
                     "",
                 )
                 return
-
-        books_infos["status"] = self.book_status_combob.currentData()
-
-        if self.alr_read_pages_le.isEnabled():
-            text = self.alr_read_pages_le.text()
-            books_infos["alr_read_pages"] = int(text) if text else 0
 
         if self.starting_read_date_de.isEnabled():
             books_infos["starting_read_date"] = (
@@ -577,6 +652,9 @@ class BookCreationPage(base_page.BasePage):
             books_infos["end_read_date"] = self.end_read_date_de.date().toString(
                 QtCore.Qt.DateFormat.ISODate
             )
+
+        # Parents shelves
+        books_infos["parents_shelves"] = self.get_selected_shelves()
         return books_infos
 
     def is_original_cover(self):
@@ -585,48 +663,65 @@ class BookCreationPage(base_page.BasePage):
         """
         original_cover = self.default_cover_img
 
-        if self.edition_mode_enabled:
-            original_cover = self.books_handler.get_book_cover_path(self.book)  # type: ignore
+        if self.__editor_mode == EditorMode.EDITION:
+            original_cover = self.books.get_book_cover_path(self.book)  # type: ignore
 
         return original_cover == self.cover_image
 
-    def create_book(self):
+    def get_selected_shelves(self, return_ids_only: bool = False):
+        """
+        Get and return the shelves that has been selected by the user.
+
+        Parameters
+        ----------
+        return_ids_only (bool=False): wether to return only the shelves ids instead of their objects.
+        """
+        shelves = []
+        for shelf_id, shelf_selection_cbs in self.shelfs_selection_cbs.items():
+            if shelf_selection_cbs.isChecked():
+                if return_ids_only:
+                    shelves.append(shelf_id)
+                    continue
+                shelves.append(self.books.books_handler.shelves[shelf_id])
+        return shelves
+
+    def save_modifications(self):
         books_infos = self.get_book_infos()
 
         if books_infos:
             try:
-                shelves = []
-                for shelf_id, shelf_selection_cbs in self.shelfs_selection_cbs.items():
-                    if shelf_selection_cbs.isChecked():
-                        shelves.append(self.books_handler.shelves[shelf_id])
-
-                books_infos["parents_shelves"] = shelves
-
-                if self.edition_mode_enabled and self.book:
-                    self.book.delete_from_parents()
-                    new_book = self.books_handler.create_book(**books_infos)
-                    self.books_handler.edit_book(self.book.id, new_book)
+                if self.__editor_mode == EditorMode.EDITION:
+                    self.books.edit_book(self.book, **books_infos)
 
                 else:
-                    self.books_handler.new_book(**books_infos)
+                    self.books.new_book(**books_infos)
+
+                if (
+                    not self.is_original_cover()
+                    and self.cover_image != self.default_cover_img
+                ):  # Cheking if the cover has changed, and if it's not the default cover
+                    self.logger.debug(
+                        f"Book cover has changed, attaching new cover to book (ID={books_infos['id']})"
+                    )
+                    self.attach_cover(books_infos["id"])
 
             except Exception:
                 self.logger.exception("Failed to create valid book : ")
-                self.qt_signals_handler.notify_sg.emit("error", "", "", "")
+                self.qt_signals.emit_signal("notify_sg", "error", "", "", "")
 
             else:
-                if self.edition_mode_enabled:
+                if self.__editor_mode == EditorMode.EDITION:
                     QtWidgets.QMessageBox.information(
                         self,
                         "Success",
-                        self.langs_handler.tr("book.msg.book_edition_success"),
-                    )
-                    self.qt_signals_handler.close_page_sg.emit()
+                        self.langs.tr("book.msg.book_edition_success"),
+                    )  # type: ignore
+                    self.qt_signals.emit_signal("close_page_sg")
 
                 else:
                     QtWidgets.QMessageBox.information(
                         self,
                         "Success",
-                        self.langs_handler.tr("book.msg.book_addition_success"),
+                        self.langs.tr("book.msg.book_addition_success"),
                     )
-                    self.qt_signals_handler.refresh_current_page_sg.emit()
+                    self.qt_signals.emit_signal("refresh_current_page_sg")

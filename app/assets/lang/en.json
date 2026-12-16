@@ -1,5 +1,13 @@
 {
   "shared": {
+    "time_units": {
+      "seconds": "seconds",
+      "seconds_abbreviated": "s",
+      "minutes": "minutes",
+      "minutes_abbreviated": "min",
+      "hours": "hours",
+      "hours_abbreviated": "h"
+    },
     "actions": {
       "add": "Add",
       "edit": "Edit",
@@ -43,21 +51,57 @@
     },
     "infos": {
       "type": "Type",
-      "status": "Status",
+      "status": "Status : ",
       "title": "Title : ",
       "author": "Author : ",
       "edition": "Edition : ",
       "summary": "Summary : ",
-      "pages_count": "Total pages count"
+      "pages_count": "Total pages count",
+      "pages_count_args": "/f:<count>/f pages"
     }
   },
+  "sort_options": {
+    "name_az": "Sort By Name (A-Z)",
+    "name_za": "Sort By Name (Z-A)",
+    "least_recent": "Least Recent First",
+    "most_recent": "Most Recent First"
+  },
+  "reading_session": {
+    "summary_viewer": {
+      "title": "Reading Session Summary Viewer",
+      "read_pages_in_time": "You read <b>/f:<pages_read>/f<b> pages in <b>/f:<duration>/f</b>",
+      "reading_speed_hours": "That's <b>/f:<reading_speed>/f</b> pages per hours",
+      "estimated_remaining_time": "The estimated reading time remaining is <b>/f:<remaining_time>/f</b>",
+      "finished_reading_msg": "Congratulation, You are done reading <b>/f:<book_title>/f</b> !"
+    },
+    "warn_sessions_preservation": {
+      "title": "Sessions deletion confirmation",
+      "message": "This book has /f:<sessions_count>/f reading sessions\nEditing the reading state of this book will delete them !"
+    },
+    "session_editor_title": "Reading session editor",
+    "header": "Reading sessions : ",
+    "current_page": "Current page : ",
+    "book_currently_read": "Reading '/f:<book_title>/f'...",
+    "save": "Save session",
+    "duration_hours": "Session duration (hours) : ",
+    "duration_minutes": "Session duration (minutes) : ",
+    "duration_seconds": "Session duration (seconds) : ",
+    "book_finished": "Book finished"
+  },
+  "timer": {
+    "pause": "Pause",
+    "resume": "Resume"
+  },
   "book": {
+    "read": "Read",
+    "done_reading": "You are done reading this book !",
     "infos": {
       "object_type": "Book",
-      "alr_read_pages": "Read pages : ",
+      "read_pages": "Read pages : ",
       "starting_read_date": "Started reading on : ",
       "end_read_date": "Finished reading on : ",
       "shelfs_selection": "Bookshelves : ",
+      "reading_state_header": "Reading state : ",
       "reading_state": {
         "unread": "Unread",
         "finished": "Finished",
@@ -70,14 +114,19 @@
       "book_edition_success": "Book updated !",
       "book_already_exists": "Found one or several books with this name",
       "book_deletion": "Deleting /f:<count>/f book(s)...",
-      "book_not_found": "Book not found !"
+      "book_not_found": "Book not found !",
+      "invalid_pages_count": "Invalid pages count",
+      "invalid_read_pages_count": {
+        "negative": "Invalid read pages count",
+        "too_high": "Read pages count cannot be higher than total pages count"
+      }
     }
   },
   "shelf": {
     "infos": {
       "object_type": "Shelf",
-      "title": "Titre : ",
-      "default_shelf_title": "All Books"
+      "title": "Title : ",
+      "default_shelf_title": "Your Library"
     },
     "msg": {
       "invalid_title": "Shelf title is not valid",
@@ -100,7 +149,8 @@
       "latest_release_infos": {
         "request_timed_out": "Could not get app latest release infos : request timed out",
         "httperr": "Could not get app latest release infos : /f:<httperr>/f"
-      }
+      },
+      "unable_to_check_for_updates": "Unable to check for updates"
     },
     "infos": {
       "up_to_date": "Books Quest is up-to-date",
@@ -132,6 +182,12 @@
           "section_description": "Interface language settings",
           "edit_current_lang": "Edit interface language"
         }
+      },
+      "readings": {
+        "section_title": "Reading",
+        "section_description": "Settings related to the readings sessions",
+        "show_session_summary_after_reading": "Show session summary after reading",
+        "show_congratulation_message_when_finishing_book": "Show special message when finishing book"
       },
       "update": {
         "section_title": "Update Settings",

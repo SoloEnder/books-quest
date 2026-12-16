@@ -1,15 +1,13 @@
 import logging
 import os
-import shutil
 import uuid
-from typing import Literal
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
-from app.src import book_sys, langs_handler
-from app.ui import qt_signals_handler
+from app.src import api, book_sys
 from app.ui.main_pages import base_page
 from app.utils import images_tools, utils_funcs
+from app.utils.contexts import EditorMode
 
 
 class EditionModeNotEnabled(Exception):
@@ -28,55 +26,25 @@ class ShelfCreationPage(base_page.BasePage):
     def __init__(
         self,
         parent: QtWidgets.QWidget | None,
-        books_handler: book_sys.BooksHandler,
-        res_handler,
-        qt_signals_handler: qt_signals_handler.QtSignalsHandler,
-        settings_handler,
-        langs_handler,
+        api: api.API,
         **kwargs,
     ):
         super().__init__(
             parent,
-            res_handler,
-            settings_handler,
-            langs_handler,
-            qt_signals_handler,
+            api,
         )
         self.PAGE_NAME = "SHELF_CREATION_PAGE"
         self.logger = logging.getLogger(__name__)
-        self.books_handler = books_handler
-        self.modes = ("edition", "creation")
-        self._current_mode = kwargs.get("mode")
+        self.__editor_mode: EditorMode = EditorMode.CREATION
         self.variables_kw = {**kwargs}
 
         self.PAGE_NAME = "SHELF_CREATION_PAGE"
-        if self._current_mode:
-            if self._current_mode not in self.modes:
-                self.logger.error(
-                    f"Mode '{self._current_mode}' is not a valid mode for Shelf Creation Page. Valids mode : {self.modes}"
-                )
-                raise ValueError(
-                    f"Mode '{self._current_mode}' is not a valid mode for Shelf Creation Page. Valids mode : {self.modes}"
-                )
-
-        else:
-            raise ValueError(
-                "No mode provided for Shelf Creation Page initialisation !"
-            )
-        if self._current_mode == "edition":
-            if kwargs.get("shelf"):
-                self._shelf: book_sys.Shelf = kwargs["shelf"]
-
-            else:
-                self.logger.error(
-                    "Shelf Creation Page generated in edit mode, but no shelf object was provided !"
-                )
-                raise KeyError(
-                    "Shelf Creation Page generated in edit mode, but no shelf object was provided !"
-                )
+        if "shelf" in kwargs:
+            self.__editor_mode = EditorMode.EDITION
+            self.__shelf: book_sys.Shelf = kwargs["shelf"]
 
         # Shelf cover
-        self.default_shelf_cover = self.res_handler.get_res(
+        self.default_shelf_cover = self.res_files.get_res(
             "assets.defaults_covers.shelf"
         )
         self.current_shelf_cover = self.default_shelf_cover
@@ -84,59 +52,55 @@ class ShelfCreationPage(base_page.BasePage):
         self.shelf_cover_lb = QtWidgets.QLabel()
         self.shelf_cover_lb.setPixmap(self.shelf_cover_pm)
         self.cover_selection_b = QtWidgets.QPushButton(
-            self.langs_handler.tr("shared.actions.edit_cover")
+            self.langs.tr("shared.actions.edit_cover")
         )
-        self.cover_selection_b_ico = images_tools.get_svg(
-            self.res_handler.get_res("assets.icons.edit")
+        self.cover_selection_b_ico = images_tools.get_svg_icon(
+            self.res_files.get_res("assets.icons.edit")
         )
         self.cover_selection_b.setIcon(self.cover_selection_b_ico)
         self.cover_selection_b.clicked.connect(self.set_shelf_cover)
         self.restore_default_cover_b = QtWidgets.QPushButton(
-            self.langs_handler.tr("shared.actions.restore_default_cover")
+            self.langs.tr("shared.actions.restore_default_cover")
         )
         self.restore_default_cover_b.setIcon(
-            images_tools.get_svg(self.res_handler.get_res("assets.icons.remove_img"))
+            images_tools.get_svg_icon(self.res_files.get_res("assets.icons.remove_img"))
         )
         self.restore_default_cover_b.clicked.connect(self.restore_default_cover)
 
         # Shelf name input widget
-        self.title_lb = QtWidgets.QLabel(self.langs_handler.tr("shelf.infos.title"))
+        self.title_lb = QtWidgets.QLabel(self.langs.tr("shelf.infos.title"))
         self.title_e = QtWidgets.QLineEdit()
         self.title_e.setMinimumWidth(300)
 
         # Books selection widgets
         self.books_selection_lb = QtWidgets.QLabel(
-            self.langs_handler.tr("shelf.actions.select_books")
+            self.langs.tr("shelf.actions.select_books")
         )
-        self.draw_children_tree(self.books_handler.shelves, self.books_handler.books)
+        self.draw_children_tree(
+            self.books.books_handler.shelves, self.books.books_handler.books
+        )
         self.book_research_lb = QtWidgets.QLabel(
-            self.langs_handler.tr("shared.actions.search.book")
+            self.langs.tr("shared.actions.search.book")
         )
         self.book_research_e = QtWidgets.QLineEdit()
         self.book_research_e.setMinimumWidth(300)
         self.book_research_e.returnPressed.connect(self.search_book)
         self.stop_research_b = QtWidgets.QPushButton()
         self.existence_msgbox = QtWidgets.QMessageBox()
-        self.cancel_b = self.existence_msgbox.addButton(
-            self.langs_handler.tr("shared.actions.cancel"),
-            QtWidgets.QMessageBox.ButtonRole.RejectRole,
+        self.existence_msgbox.setStandardButtons(
+            QtWidgets.QMessageBox.StandardButton.Cancel
+            | QtWidgets.QMessageBox.StandardButton.Yes
         )
-        self.rename_b = self.existence_msgbox.addButton(
-            self.langs_handler.tr("shared.actions.rename"),
-            QtWidgets.QMessageBox.ButtonRole.AcceptRole,
-        )
-        self.existence_msgbox.setText(self.langs_handler.tr("shared.msg.add_confirm"))
+        self.existence_msgbox.setText(self.langs.tr("shared.msg.add_confirm"))
 
         # Confirm widgets
-        self.confirm_b = QtWidgets.QPushButton(
-            self.langs_handler.tr("shared.actions.done")
-        )
+        self.confirm_b = QtWidgets.QPushButton(self.langs.tr("shared.actions.done"))
         self.confirm_b.setIcon(
-            images_tools.get_svg(self.res_handler.get_res("assets.icons.done"))
+            images_tools.get_svg_icon(self.res_files.get_res("assets.icons.done"))
         )
-        self.confirm_b.clicked.connect(self.create_shelf)
+        self.confirm_b.clicked.connect(self.save_modifications)
 
-        if self._current_mode == "edition":
+        if self.__editor_mode == EditorMode.EDITION:
             self.edition_mode()
 
         # Add the widgets to the layout
@@ -162,37 +126,27 @@ class ShelfCreationPage(base_page.BasePage):
         )
         self.main_lyt.addWidget(self.confirm_b, 8, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
 
-    @property
-    def current_mode(self) -> Literal["edition", "creation"]:
+    def set_creation_mode(self):
         """
-        Getter of property 'current_mode'
+        Switch the editor mode to shelf creation
         """
-        return self._current_mode
+        delattr(self, "shelf")
+        self.__editor_mode = EditorMode.CREATION
+        self.creation_mode()
 
-    @current_mode.setter
-    def current_mode(self, new_value: Literal["edition", "creation"]):
+    def set_edition_mode(self, shelf: book_sys.Shelf):
         """
-        Setter of property 'current_mode'
+        Switch the editor mode to shelf edition
         """
-
-        if new_value in ("edition", "creation"):
-            self._current_mode = new_value
-
-            if self._current_mode == "creation":
-                self.edition_mode()
-
-            else:
-                self.creation_mode()
-
-        else:
-            raise ValueError(f"Wrong argument given to 'current_mode' : {new_value}")
+        self.__editor_mode = EditorMode.CREATION
+        self.shelf = shelf
 
     @property
     def shelf(self):
         """
         Getter of property 'shelf'
         """
-        return self._shelf
+        return self.__shelf
 
     @shelf.setter
     def shelf(self, new_value: book_sys.Shelf):
@@ -201,8 +155,8 @@ class ShelfCreationPage(base_page.BasePage):
         """
 
         if isinstance(new_value, book_sys.Shelf):
-            if self._current_mode == "edition":
-                self._shelf = new_value
+            if self.__editor_mode == EditorMode.EDITION:
+                self.__shelf = new_value
                 self.edition_mode()
 
             else:
@@ -217,37 +171,31 @@ class ShelfCreationPage(base_page.BasePage):
         """
         Switch the page to shelf creation mode
         """
-        self.qt_signals_handler.switch_page_sg.emit(
-            "SHELF_CREATION_MODE", True, {"mode": "edition"}
-        )
+        self.qt_signals.emit_signal("switch_page_sg", "SHELF_CREATION_PAGE", True)
 
     def edition_mode(self):
-        if self.shelf:
-            # Replace the displayed cover by the shelf's cover
-            shelf_cover_path = self.books_handler.get_shelf_cover_path(
-                self.shelf, False
-            )
-            if shelf_cover_path:
-                self.current_shelf_cover = shelf_cover_path
-                self.set_cover_lb_pixmap(self.current_shelf_cover)
-            self.title_e.setText(self.shelf.title)
+        # Replace the displayed cover by the shelf's cover
+        shelf_cover_path = self.books.get_shelf_cover_path(self.shelf, False)
+        if shelf_cover_path:
+            self.current_shelf_cover = shelf_cover_path
+            self.set_cover_lb_pixmap(self.current_shelf_cover)
+        self.title_e.setText(self.shelf.title)
 
-            for title_item in self.objects_title_items:
-                if self.shelf.has_book(title_item.data()):
-                    title_item.setCheckState(QtCore.Qt.CheckState.Checked)
+        for title_item in self.objects_title_items:
+            if self.shelf.has_book(title_item.data()):
+                title_item.setCheckState(QtCore.Qt.CheckState.Checked)
 
-                if self.shelf.has_shelf(title_item.data()):
-                    title_item.setCheckState(QtCore.Qt.CheckState.Checked)
+            if self.shelf.has_shelf(title_item.data()):
+                title_item.setCheckState(QtCore.Qt.CheckState.Checked)
 
     def set_shelf_cover(self):
         infos = images_tools.select_image()
-        self.logger.debug(f"Shelf cover infos={infos}")
 
         if infos and infos[0]:
             img_path = infos[0]
             final_infos = images_tools.prepare_image(
                 img_path,
-                os.path.join(self.res_handler.get_res("tmp"), "shelf_cover.png"),
+                os.path.join(self.res_files.get_res("tmp"), "shelf_cover.png"),
             )
             self.current_shelf_cover = final_infos[0]
             self.set_cover_lb_pixmap(self.current_shelf_cover)
@@ -260,11 +208,11 @@ class ShelfCreationPage(base_page.BasePage):
         """
         Set the cover image to the default value
         """
-        if self.current_mode == "edition":
-            shelf_cover = self.books_handler.get_shelf_cover_path(self.shelf, False)
+        if self.__editor_mode == EditorMode.EDITION:
+            shelf_cover = self.books.get_shelf_cover_path(self.shelf, False)
 
             if shelf_cover:
-                self.books_handler._delete_cover(shelf_cover)
+                self.res_files.delete(shelf_cover)
         self.current_shelf_cover = self.default_shelf_cover
         self.set_cover_lb_pixmap(self.current_shelf_cover)
 
@@ -286,10 +234,10 @@ class ShelfCreationPage(base_page.BasePage):
         self.children_tree_model = QtGui.QStandardItemModel()
         self.children_tree_model.setHorizontalHeaderLabels(
             (
-                self.langs_handler.tr("shared.infos.type"),
-                self.langs_handler.tr("shared.infos.title"),
-                self.langs_handler.tr("shared.infos.author"),
-                self.langs_handler.tr("shared.infos.edition"),
+                self.langs.tr("shared.infos.type"),
+                self.langs.tr("shared.infos.title"),
+                self.langs.tr("shared.infos.author"),
+                self.langs.tr("shared.infos.edition"),
             )
         )
         self.children_tree.setModel(self.children_tree_model)
@@ -299,7 +247,7 @@ class ShelfCreationPage(base_page.BasePage):
         objects.update(books_dict)
 
         for object in objects.values():
-            if self.current_mode == "edition":
+            if self.__editor_mode == EditorMode.EDITION:
                 if object == self.shelf:
                     continue
 
@@ -307,9 +255,7 @@ class ShelfCreationPage(base_page.BasePage):
                     continue
 
             object_type_item = QtGui.QStandardItem("N/A")
-            title_item = QtGui.QStandardItem(
-                utils_funcs.add_title_suffix(object.title, object.title_suffix)
-            )
+            title_item = QtGui.QStandardItem(object.title)
             title_item.setData(object)
             title_item.setCheckable(True)
 
@@ -317,11 +263,9 @@ class ShelfCreationPage(base_page.BasePage):
             object_edition_item = QtGui.QStandardItem("N/A")
 
             if isinstance(object, book_sys.Book):
-                object_type_item.setText(
-                    self.langs_handler.tr("book.infos.object_type")
-                )
+                object_type_item.setText(self.langs.tr("book.infos.object_type"))
                 object_type_item.setAccessibleText(
-                    self.langs_handler.tr("book.infos.object_type")
+                    self.langs.tr("book.infos.object_type")
                 )
                 object_author_item.setText(
                     object.authors if object.authors else "Unknown"
@@ -331,11 +275,9 @@ class ShelfCreationPage(base_page.BasePage):
                 )
 
             elif isinstance(object, book_sys.Shelf):
-                object_type_item.setText(
-                    self.langs_handler.tr("shelf.infos.object_type")
-                )
+                object_type_item.setText(self.langs.tr("shelf.infos.object_type"))
                 object_type_item.setAccessibleText(
-                    self.langs_handler.tr("shelf.infos.object_type")
+                    self.langs.tr("shelf.infos.object_type")
                 )
             self.children_tree_model.appendRow(
                 (object_type_item, title_item, object_author_item, object_edition_item)
@@ -358,44 +300,45 @@ class ShelfCreationPage(base_page.BasePage):
         """
         matches = []
 
-        if self.current_mode == "creation":
-            matches = self.books_handler.get_shelfs(title=(title, True, False))
-
-        elif self.current_mode == "edition" and self.shelf:
-            if self.shelf.title != title:
-                matches = self.books_handler.get_shelfs(title=(title, True, False))
+        if (
+            self.__editor_mode == EditorMode.CREATION
+            or self.__editor_mode == EditorMode.EDITION
+            and self.shelf.title != title
+        ):
+            matches = self.books.books_handler.get_shelfs(title=(title, True, False))
 
         return matches
 
     def get_shelf_infos(self) -> dict | None:
         id = uuid.uuid4()
 
-        if self.current_mode == "edition":
+        if self.__editor_mode == EditorMode.EDITION:
             id = self.shelf.id
 
         shelf_title = self.title_e.text().strip()
-        title_suffix = None
 
         if (
             not shelf_title.lower()
-            or shelf_title.lower() == self.books_handler.default_shelf.title.lower()
+            or shelf_title.lower()
+            == self.books.books_handler.default_shelf.title.lower()
         ):  # type: ignore
-            self.qt_signals_handler.notify_sg.emit(
-                "error", "", self.langs_handler.tr("shelf.msg.invalid_title"), ""
+            self.qt_signals.emit_signal(
+                "notify_sg", "error", "", self.langs.tr("shelf.msg.invalid_title"), ""
             )
             return
 
         matches = self.get_matches(shelf_title)
 
         if matches:
-            title_suffix = utils_funcs.get_title_suffix(matches)
-
-            self.existence_msgbox.setInformativeText(
-                f"{self.langs_handler.tr('shelf.msg.shelf_already_exists')} ({title_suffix})\n{self.langs_handler.tr('shared.msg.renaming_future')} '{shelf_title} ({title_suffix})'"
+            self.logger.debug(
+                f"Found {len(matches)} shelves that matches with the currently being created shelf"
             )
-            self.existence_msgbox.exec()
+            self.existence_msgbox.setInformativeText(
+                f"{self.langs.tr('shelf.msg.shelf_already_exists')} ({len(matches)})"
+            )
+            choice = self.existence_msgbox.exec()
 
-            if not self.existence_msgbox.clickedButton() == self.rename_b:
+            if choice == QtWidgets.QMessageBox.StandardButton.Cancel:
                 return
 
         books: book_sys.BooksList = []
@@ -409,29 +352,12 @@ class ShelfCreationPage(base_page.BasePage):
                 elif isinstance(object_title_item.data(), book_sys.Shelf):
                     child_shelves.append(object_title_item.data())
 
-        final_img_path = self.current_shelf_cover
-
-        if not self.is_original_cover():
-            final_img_path = os.path.join(
-                self.res_handler.get_res("data.user.bookshelves.covers"),
-                f"{str(id)}.png",
-            )
-            self.logger.debug(f"Final shelf cover image path = {final_img_path}")
-            self.copy_cover_img(final_img_path)
-            done = self.copy_cover_img(final_img_path)
-            if not done:
-                return
-
-            self.current_shelf_cover = final_img_path
-            self.set_cover_lb_pixmap(final_img_path)
-
         parents_shelves = []
-        if self.current_mode == "edition":
+        if self.__editor_mode == EditorMode.EDITION:
             parents_shelves = self.shelf._parent_shelves
 
         return {
             "title": shelf_title,
-            "title_suffix": title_suffix,
             "books": books,
             "parents_shelves": parents_shelves,
             "children_shelves": child_shelves,
@@ -444,31 +370,46 @@ class ShelfCreationPage(base_page.BasePage):
         """
         original_cover = self.default_shelf_cover
 
-        if self.current_mode == "edition":
-            original_cover = self.books_handler.get_book_cover_path(self.shelf)  # type: ignore
+        if self.__editor_mode == EditorMode.EDITION:
+            original_cover = self.books.get_book_cover_path(self.shelf)  # type: ignore
 
         return original_cover == self.current_shelf_cover
 
-    def copy_cover_img(self, dest_path):
+    def attach_cover(self, id: str):
+        """
+        Attach the current cover to the Shelf with `id`
+        """
 
         try:
-            shutil.copy2(self.current_shelf_cover, dest_path)  # type: ignore
+            self.books.set_cover_for_shelf(id)
 
-        except Exception:
-            self.logger.exception(
-                f"Unable to move cover file from tmp path to '{dest_path}' due to error : "
+        except FileNotFoundError:
+            self.logger.error(
+                f"Unable to attach cover to Shelf (ID={id}) : Cover file not found"
             )
-            self.qt_signals_handler.notify_sg.emit("error", "", "", "")
+            self.qt_signals.emit_signal(
+                "notify_sg", "error", "Cover Not Found", "Cover file not found !", ""
+            )
 
-        else:
-            return True
+        except PermissionError:
+            self.logger.error(
+                f"Unable to attach cover to Shelf (ID={id}) : Permission denied"
+            )
+            self.qt_signals.emit_signal(
+                "notify_sg",
+                "error",
+                "Permisssion Denied",
+                "Access to cover file denied",
+                "",
+            )
+        return True
 
     def search_book(self):
         query = self.book_research_e.text()
 
         if query:
-            shelves_matches = self.books_handler.get_shelfs(title=(query, False))
-            books_matches = self.books_handler.get_books(title=(query, False))
+            shelves_matches = self.books.books_handler.get_shelfs(title=(query, False))
+            books_matches = self.books.books_handler.get_books(title=(query, False))
 
             shelves_matches_obj_with_id = {}
             books_matches_obj_with_id = {}
@@ -484,27 +425,29 @@ class ShelfCreationPage(base_page.BasePage):
 
         else:
             self.draw_children_tree(
-                self.books_handler.shelves, self.books_handler.books
+                self.books.books_handler.shelves, self.books.books_handler.books
             )
 
-    def create_shelf(self):
+    def save_modifications(self):
         shelf_infos = self.get_shelf_infos()
 
         if shelf_infos:
-            if self.current_mode == "creation":
-                self.books_handler.new_shelf(**shelf_infos)
+            if self.__editor_mode == EditorMode.CREATION:
+                self.books.new_shelf(**shelf_infos)
+                if not self.is_original_cover():
+                    self.attach_cover(shelf_infos["id"])
                 QtWidgets.QMessageBox.information(
-                    self, "Success", self.langs_handler.tr("shelf.msg.creation_success")
+                    self, "Success", self.langs.tr("shelf.msg.creation_success")
                 )
-                self.qt_signals_handler.refresh_current_page_sg.emit()
+                self.qt_signals.emit_signal("refresh_current_page_sg")
 
-            elif self.current_mode == "edition":
-                if self.shelf:
-                    edited_shelf = self.books_handler.create_shelf(**shelf_infos)
-                    self.books_handler.edit_shelf(self.shelf.str_id(), edited_shelf)
-                    QtWidgets.QMessageBox.information(
-                        self,
-                        "Success",
-                        self.langs_handler.tr("shelf.msg.edition_success"),
-                    )
-                self.qt_signals_handler.close_page_sg.emit()
+            elif self.__editor_mode == EditorMode.EDITION:
+                self.books.edit_shelf(self.shelf, **shelf_infos)
+                if not self.is_original_cover():
+                    self.attach_cover(shelf_infos["id"])
+                QtWidgets.QMessageBox.information(
+                    self,
+                    "Success",
+                    self.langs.tr("shelf.msg.edition_success"),
+                )
+                self.qt_signals.emit_signal("close_page_sg")
