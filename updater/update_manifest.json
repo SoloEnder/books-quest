@@ -9,6 +9,8 @@
     "LICENSE",
     "_internal",
     "licenses",
-    "THIRD_PARTY_NOTICE.txt"
+    "THIRD_PARTY_NOTICE.txt",
+    "update_manifest.json",
+    "update_instructions.json"
   ]
 }
