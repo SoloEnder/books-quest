@@ -1,6 +1,6 @@
 {
   "type": "FULL_UPDATE",
-  "update_to": "0.4.0",
+  "update_to": "0.4.1",
   "updater_files": ["update_manifest.json", "update_instructions.json"],
   "update_root_directory_content": [
     "books-quest.exe",
@@ -9,6 +9,8 @@
     "LICENSE",
     "_internal",
     "licenses",
-    "THIRD_PARTY_NOTICE.txt"
+    "THIRD_PARTY_NOTICE.txt",
+    "update_manifest.json",
+    "update_instructions.json"
   ]
 }

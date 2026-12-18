@@ -60,8 +60,8 @@ class BooksDataCompat:
         new_data = []
         for data in books_data:
             patched_data = {**data}
-            if "state" in data:
-                patched_data["state"] = old_new_readings_state[data["state"]]
+            if "status" in data:
+                patched_data["reading_state"] = old_new_readings_state[data["status"]]
             new_data.append(patched_data)
 
         return new_data
