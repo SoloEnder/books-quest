@@ -66,6 +66,9 @@ class SettingsPage(base_page.BasePage):
         self.apply_button = QtWidgets.QPushButton(
             self.langs.tr("shared.actions.save_modifications")
         )
+        self.apply_button.setIcon(
+            images_tools.get_svg_icon(self.res_files.get_res("assets.icons.save"))
+        )
         self.apply_button.clicked.connect(self.apply_and_refresh)
         self.add_section(
             self.appearance_settings,
