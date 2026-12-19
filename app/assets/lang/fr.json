@@ -28,7 +28,8 @@
       "shelf_creation": "Nouvelle étagère",
       "go_to": "Aller à:",
       "restore_default_cover": "Restaurer la couverture par défaut",
-      "download": "Télécharger"
+      "download": "Télécharger",
+      "save_modifications": "Enregistrer les modifications"
     },
     "basic_error_notification": {
       "title": "Avertissement",

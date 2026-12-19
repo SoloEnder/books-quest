@@ -28,7 +28,8 @@
       "shelf_creation": "New shelf",
       "go_to": "Go to :",
       "restore_default_cover": "Restore default cover",
-      "download": "Download"
+      "download": "Download",
+      "save_modifications": "Save Modifications"
     },
     "basic_error_notification": {
       "title": "Warning",

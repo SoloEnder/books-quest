@@ -63,7 +63,9 @@ class SettingsPage(base_page.BasePage):
             ),
         )
 
-        self.apply_button = QtWidgets.QPushButton(self.langs.tr("shared.actions.done"))
+        self.apply_button = QtWidgets.QPushButton(
+            self.langs.tr("shared.actions.save_modifications")
+        )
         self.apply_button.clicked.connect(self.apply_and_refresh)
         self.add_section(
             self.appearance_settings,
