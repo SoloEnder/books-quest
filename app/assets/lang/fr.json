@@ -29,7 +29,7 @@
       "go_to": "Aller à:",
       "restore_default_cover": "Restaurer la couverture par défaut",
       "download": "Télécharger",
-      "save_modifications": "Enregistrer les modifications"
+      "apply_changes": "Appliquer les changements"
     },
     "basic_error_notification": {
       "title": "Avertissement",
