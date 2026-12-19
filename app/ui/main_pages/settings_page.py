@@ -67,7 +67,9 @@ class SettingsPage(base_page.BasePage):
             self.langs.tr("shared.actions.apply_changes")
         )
         self.apply_button.setIcon(
-            images_tools.get_svg_icon(self.res_files.get_res("assets.icons.save"))
+            images_tools.get_svg_icon(
+                self.res_files.get_res("assets.icons.save"), color="green"
+            )
         )
         self.apply_button.clicked.connect(self.apply_and_refresh)
         self.add_section(
