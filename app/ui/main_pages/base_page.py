@@ -72,8 +72,8 @@ class BasePage(QtWidgets.QWidget):
 
     def on_closing(self) -> bool:
         """
-        This method is called when closing a page with `MyStackedWidgets.close_page` method
-        It's intended to be overwrited by the sublasses
-        This method must ALWAYS return a boolean value, to let `MyStackedWidgets.close_page` know if the page can be closed or not
+        This method is called when closing a page.
+        It's intended to be overwrote by the sublasses.
+        This method must ALWAYS return a boolean value, to let the caller know if the page can be closed or not.
         """
         return True
