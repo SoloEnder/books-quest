@@ -260,6 +260,10 @@ class MyStackedWidgets(QtWidgets.QStackedWidget):
 
         self.logger.info(f"Switching to page {page_name}...")
         if page_name in self.pages.keys():
+            close_active_page = self.currentWidget().on_closing()  # type: ignore
+            if not close_active_page:
+                return
+
             self.qt_signals.emit_signal(
                 "edit_progress_msg", self.langs.tr("shared.msg.loading_page")
             )
