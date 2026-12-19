@@ -42,7 +42,8 @@
       "shelf": "square-library.svg",
       "color_palette": "palette.svg",
       "refresh": "refresh-cw.svg",
-      "question_circle": "help-circle.svg"
+      "question_circle": "help-circle.svg",
+      "save": "save.svg"
     },
     "splashscreen": {
       "_base_": "splashscreen",
