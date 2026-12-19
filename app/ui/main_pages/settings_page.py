@@ -440,7 +440,7 @@ class ReadingSettings(SettingsSection):
     ):
         super().__init__(
             parent,
-            "reading_settings",
+            "READING_SETTINGS",
             "settings.general.readings.section_title",
             api,
             icon,
