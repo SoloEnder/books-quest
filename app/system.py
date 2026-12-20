@@ -348,11 +348,22 @@ class AppSystem:
             "edit_progress_msg", self.langs.tr("updates.infos.checking_for_updates")
         )
         release_infos = update_tools.get_latest_release_infos(
-            "https://api.github.com/repos/soloender/books-quest/releases/latest",
+            "https://api.github.com/repos/soloender/books-quest/releases",
             self.langs,
         )
         if not release_infos:
             self.qt_signals.emit_signal("edit_progress_msg", " ")
+            return
+
+        release_infos = release_infos[0]
+        if (
+            release_infos["prerelease"]
+            and self.settings.get_setting_value("general.update.update_channel")
+            == "stable"
+        ):
+            self.logger.info(
+                "Ignoring latest release, because it's a prerelease and user is in 'stable' channel,"
+            )
             return
         pop_up_title = self.langs.tr("updates.download_pop_up_title")
         release_version = release_infos[

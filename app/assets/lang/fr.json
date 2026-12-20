@@ -195,7 +195,13 @@
         "section_description": "Paramètres concernant les mises à jour de l'application",
         "actions": {
           "check_update": "Vérifier les mises à jour",
-          "enable_auto_update_check": "Vérifier automatiquement les mise à jour (au démarrage)"
+          "enable_auto_update_check": "Vérifier automatiquement les mise à jour (au démarrage)",
+          "updates_channel": {
+            "selector_label": "Canal de mises à jour",
+            "selector_label_tooltip": "Le cannal d'où vous recevrez les mises à jour",
+            "selector_choices": { "stable": "Stable", "nightly": "Nightly" },
+            "selector_tooltip": "Stable -> Le canal des mises à jour stables, recomendées pour les utilisateurs voulant juste utiliser l'application normalement\nNightly -> Pour les testeurs qui n'ont pas peur des bugs..."
+          }
         }
       },
       "help": {

@@ -195,7 +195,13 @@
         "section_description": "Settings related to the updates of the application",
         "actions": {
           "check_update": "Check for updates",
-          "enable_auto_update_check": "Check for updates automatically (on startup)"
+          "enable_auto_update_check": "Check for updates automatically (on startup)",
+          "updates_channel": {
+            "selector_label": "Updates channel",
+            "selector_label_tooltip": "The channel through which you will receive updates",
+            "selector_choices": { "stable": "Stable", "nightly": "Nightly" },
+            "selector_tooltip": "Stable -> The stable channel, recommended if you just want to use the app normally\nNightly -> For testers who don't mind dealing with bugs..."
+          }
         }
       },
       "help": {
