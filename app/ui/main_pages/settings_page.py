@@ -530,16 +530,36 @@ class UpdateSettings(SettingsSection):
             self.langs.tr("settings.general.update.actions.enable_auto_update_check")
         )
         self.updates_channel_data = {"stable": 0, "nightly": 1}
-        self.updates_channel_selector_lb = QtWidgets.QLabel(text="Updates channel")
-        self.updates_channel_selector_lb.setToolTip("The channel used for the updates")
+        self.updates_channel_selector_lb = QtWidgets.QLabel(
+            self.langs.tr(
+                "settings.general.update.actions.updates_channel.selector_label"
+            )
+        )
+        self.updates_channel_selector_lb.setToolTip(
+            self.langs.tr(
+                "settings.general.update.actions.updates_channel.selector_label_tooltip"
+            )
+        )
         self.updates_channel_selector_lb.setObjectName("UpdateChannelSelectorLabel")
         self.updates_channel_selector = QtWidgets.QComboBox()
         self.updates_channel_selector.setObjectName("UpdateChannelSelector")
         self.updates_channel_selector.setMaximumWidth(200)
-        self.updates_channel_selector.addItem("Stable", "stable")
-        self.updates_channel_selector.addItem("Nightly", "nightly")
+        self.updates_channel_selector.addItem(
+            self.langs.tr(
+                "settings.general.update.actions.updates_channel.selector_choices.stable"
+            ),
+            "stable",
+        )
+        self.updates_channel_selector.addItem(
+            self.langs.tr(
+                "settings.general.update.actions.updates_channel.selector_choices.nightly"
+            ),
+            "nightly",
+        )
         self.updates_channel_selector.setToolTip(
-            "Stable -> The stable channel, recommended if you just want to use the app normally\nNightly -> For testers who don't mind dealing with bugs..."
+            self.langs.tr(
+                "settings.general.update.actions.updates_channel.selector_tooltip"
+            )
         )
         self.updates_channel_selector.setCurrentIndex(
             self.updates_channel_data[
