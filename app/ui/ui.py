@@ -299,7 +299,9 @@ class MyStackedWidgets(QtWidgets.QStackedWidget):
     def close_page(self):
 
         if len(self.history) > 1:
-            self.switch_page(self.history[1][0], True, self.history[1][2])
+            success = self.switch_page(self.history[1][0], True, self.history[1][2])
+            if not success:
+                return
             del self.history[1]
             del self.history[0]
 
