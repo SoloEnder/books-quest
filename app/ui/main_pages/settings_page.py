@@ -543,7 +543,7 @@ class UpdateSettings(SettingsSection):
         )
         self.updates_channel_selector.setCurrentIndex(
             self.updates_channel_data[
-                self.settings.get_setting_value("general.update.update_channel")
+                self.settings.get_setting_value("general.update.updates_channel")
             ]
         )
 
@@ -572,7 +572,7 @@ class UpdateSettings(SettingsSection):
             self.auto_check_for_update_cb.isChecked(),
         )
         self.settings.set_setting_value(
-            "general.update.update_channel",
+            "general.update.updates_channel",
             self.updates_channel_selector.currentData(),
         )
 

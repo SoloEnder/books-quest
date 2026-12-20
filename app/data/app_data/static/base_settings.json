@@ -19,7 +19,7 @@
         "current": true,
         "choices": [true, false]
       },
-      "update_channel": {
+      "updates_channel": {
         "current": "stable",
         "choices": ["stable", "nightly"]
       }
