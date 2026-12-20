@@ -356,7 +356,11 @@ class AppSystem:
             return
 
         release_infos = release_infos[0]
-        if release_infos["prerelease"]:
+        if (
+            release_infos["prerelease"]
+            and self.settings.get_setting_value("general.update.update_channel")
+            == "stable"
+        ):
             self.logger.info(
                 "Ignoring latest release, because it's a prerelease and user is in 'stable' channel,"
             )
