@@ -529,6 +529,20 @@ class UpdateSettings(SettingsSection):
         self.auto_check_for_update_cb = QtWidgets.QCheckBox(
             self.langs.tr("settings.general.update.actions.enable_auto_update_check")
         )
+        self.updates_channel_data = {"stable": 0, "nightly": 1}
+        self.updates_channel_selector_lb = QtWidgets.QLabel(text="Releases channel")
+        self.updates_channel_selector_lb.setObjectName("UpdateChannelSelectorLabel")
+        self.updates_channel_selector = QtWidgets.QComboBox()
+        self.updates_channel_selector.setObjectName("UpdateChannelSelector")
+        self.updates_channel_selector.setMaximumWidth(200)
+        self.updates_channel_selector.addItem("Stable", "stable")
+        self.updates_channel_selector.addItem("Nightly", "nightly")
+        self.updates_channel_selector.setCurrentIndex(
+            self.updates_channel_data[
+                self.settings.get_setting_value("general.update.update_channel")
+            ]
+        )
+
         self.auto_check_for_update_cb.setChecked(
             self.settings.get_setting_value("general.update.auto_update_check_enabled")
         )
@@ -538,16 +552,24 @@ class UpdateSettings(SettingsSection):
             self.current_version_lb, 1, 0, QtCore.Qt.AlignmentFlag.AlignLeft
         )
         self.base_lyt.addWidget(
-            self.auto_check_for_update_cb, 2, 0, QtCore.Qt.AlignmentFlag.AlignLeft
+            self.updates_channel_selector_lb, 2, 0, QtCore.Qt.AlignmentFlag.AlignLeft
+        )
+        self.base_lyt.addWidget(self.updates_channel_selector, 2, 1)
+        self.base_lyt.addWidget(
+            self.auto_check_for_update_cb, 3, 0, QtCore.Qt.AlignmentFlag.AlignLeft
         )
         self.base_lyt.addWidget(
-            self.check_update_b, 3, 0, QtCore.Qt.AlignmentFlag.AlignLeft
+            self.check_update_b, 4, 0, QtCore.Qt.AlignmentFlag.AlignLeft
         )
 
     def apply_settings(self):
         self.settings.set_setting_value(
             "general.update.auto_update_check_enabled",
             self.auto_check_for_update_cb.isChecked(),
+        )
+        self.settings.set_setting_value(
+            "general.update.update_channel",
+            self.updates_channel_selector.currentData(),
         )
 
 
