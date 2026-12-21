@@ -435,18 +435,25 @@ def compare_versions(
 ) -> typing.Literal["higher", "lower", "equal"]:
     """
     Checks whether `version_a` is higher than `version_b`
+    Special tag "nightly" is supported
 
     Parameters
     ----------
-    - version_a (str): the first version, in semver (major.minor.patch)
-    - version_b (str): the version compared to, in semver (major.minor.patch)
+    - version_a (str): the first version, in semver (major.minor.patch, or major.minor.patch-nightly)
+    - version_b (str): the version compared to, in semver (major.minor.patch, or major.minor.patch-nightly)
 
     Returns
     -------
     - bool: wheter `version_a` version is higher than `version_b`
     """
     version_a_parts = version_a.split(".")
+    v_a_sepcial_tag = ""
+    if "-" in version_a_parts[-1]:
+        version_a_parts[-1], v_a_sepcial_tag = version_a_parts[-1].split("-")
     version_b_parts = version_b.split(".")
+    v_b_sepcial_tag = ""
+    if "-" in version_b_parts[-1]:
+        version_b_parts[-1], v_b_sepcial_tag = version_b_parts[-1].split("-")
 
     if len(version_a_parts) != len(version_b_parts):
         raise UncomparablesVersionsError(version_a, version_b)
@@ -462,6 +469,9 @@ def compare_versions(
 
         elif version_a_part < version_b_part:
             return "lower"
+
+    if v_b_sepcial_tag == "nightly" and not v_a_sepcial_tag:
+        return "higher"
 
     return "lower"
 
