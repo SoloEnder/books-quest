@@ -356,15 +356,6 @@ class AppSystem:
             return
 
         release_infos = release_infos[0]
-        if (
-            release_infos["prerelease"]
-            and self.settings.get_setting_value("general.update.update_channel")
-            == "stable"
-        ):
-            self.logger.info(
-                "Ignoring latest release, because it's a prerelease and user is in 'stable' channel,"
-            )
-            return
         pop_up_title = self.langs.tr("updates.download_pop_up_title")
         release_version = release_infos[
             "tag_name"
@@ -372,9 +363,20 @@ class AppSystem:
 
         # Checking if the latest release is an update
         try:
-            is_update = update_tools.is_higher_version(
-                release_version.split("v")[1], self.app_infos["app_version"]
-            )
+            if (
+                release_infos["prerelease"]
+                and self.settings.get_setting_value("general.update.updates_channel")
+                == "stable"
+            ):
+                self.logger.info(
+                    "Ignoring latest release, because it's a prerelease and user is in 'stable' channel,"
+                )
+                is_update = False
+
+            else:
+                is_update = update_tools.is_higher_version(
+                    release_version.split("v")[1], self.app_infos["app_version"]
+                )
 
         except update_tools.UncomparablesVersionsError:
             self.logger.error(
