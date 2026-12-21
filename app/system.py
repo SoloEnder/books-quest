@@ -358,7 +358,7 @@ class AppSystem:
         release_infos = release_infos[0]
         if (
             release_infos["prerelease"]
-            and self.settings.get_setting_value("general.update.update_channel")
+            and self.settings.get_setting_value("general.update.updates_channel")
             == "stable"
         ):
             self.logger.info(
