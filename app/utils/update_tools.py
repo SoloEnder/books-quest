@@ -78,8 +78,8 @@ def download_pop_up(release_infos: dict, title, msg, download_button_text: str):
 def is_higher_version(version_a: str, version_b: str) -> bool:
     """
     Checks whether `version_a` is higher than `version_b`
-    Special tag "nightly" is supported, but it must be at then end of the version, such as :
-    "x.y.z-nightly" -> "1.4.5-nightly"
+    Special tag "alpha" is supported, but it must be at then end of the version, such as :
+    "x.y.z-alpha" -> "1.4.5-alpha"
 
     Parameters
     ----------
@@ -111,8 +111,10 @@ def is_higher_version(version_a: str, version_b: str) -> bool:
         elif version_a_part < version_b_part:
             return False
 
-    # Comparing the special tag at the end of the versions, for now only "nightly" is supported
-    if v_b_sepcial_tag == "nightly" and not v_a_sepcial_tag:
+    # Comparing the special tag at the end of the versions, for now only "alpha" is supported
+    print(version_a_parts, v_a_sepcial_tag)
+    print(version_b_parts, v_b_sepcial_tag)
+    if v_b_sepcial_tag == "alpha" and not v_a_sepcial_tag:
         return True
 
     return False
