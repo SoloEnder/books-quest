@@ -5,6 +5,7 @@ import shutil
 import typing
 
 import gui
+from packaging.version import InvalidVersion, Version
 
 logger = logging.getLogger("updater.utils")
 
@@ -446,34 +447,21 @@ def compare_versions(
     -------
     - bool: wheter `version_a` version is higher than `version_b`
     """
-    version_a_parts = version_a.split(".")
-    v_a_sepcial_tag = ""
-    if "-" in version_a_parts[-1]:
-        version_a_parts[-1], v_a_sepcial_tag = version_a_parts[-1].split("-")
-    version_b_parts = version_b.split(".")
-    v_b_sepcial_tag = ""
-    if "-" in version_b_parts[-1]:
-        version_b_parts[-1], v_b_sepcial_tag = version_b_parts[-1].split("-")
-
-    if len(version_a_parts) != len(version_b_parts):
-        raise UncomparablesVersionsError(version_a, version_b)
-
-    if version_a_parts == version_b_parts:
+    if version_a == version_b:
         return "equal"
 
-    for index, version_a_part in enumerate(version_a_parts):
-        version_a_part = int(version_a_part)
-        version_b_part = int(version_b_parts[index])
-        if version_a_part > version_b_part:
+    try:
+        is_igher = Version(version_a) > Version(version_b)
+
+    except InvalidVersion:
+        raise UncomparablesVersionsError(version_a, version_b)
+
+    match is_igher:
+        case True:
             return "higher"
 
-        elif version_a_part < version_b_part:
+        case False:
             return "lower"
-
-    if v_b_sepcial_tag == "alpha" and not v_a_sepcial_tag:
-        return "higher"
-
-    return "lower"
 
 
 def get_installation_app_infos(installation_path: str) -> dict:

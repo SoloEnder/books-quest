@@ -5,6 +5,7 @@ import pathlib
 import time
 import webbrowser
 
+from packaging.version import InvalidVersion, Version
 from PySide6 import QtCore, QtWidgets
 
 from app.src import (
@@ -374,13 +375,13 @@ class AppSystem:
                 is_update = False
 
             else:
-                is_update = update_tools.is_higher_version(
-                    release_version.split("v")[1], self.app_infos["app_version"]
-                )
+                is_update = Version(release_version.split("v")[1]) > Version(
+                    self.app_infos["app_version"]
+                )  # Check if the release version is higher than the app version
 
-        except update_tools.UncomparablesVersionsError:
+        except InvalidVersion:
             self.logger.error(
-                f"Could not compare latest release version to app version tag name='{release_version}', app_version='{self.app_infos['app_version']}'"
+                f"Could not compare latest release version to app version release_tag='{release_version}', app_version='{self.app_infos['app_version']}'"
             )
             self.qt_signals.emit_signal(
                 "notify_sg",
