@@ -112,8 +112,6 @@ def is_higher_version(version_a: str, version_b: str) -> bool:
             return False
 
     # Comparing the special tag at the end of the versions, for now only "alpha" is supported
-    print(version_a_parts, v_a_sepcial_tag)
-    print(version_b_parts, v_b_sepcial_tag)
     if v_b_sepcial_tag == "alpha" and not v_a_sepcial_tag:
         return True
 
