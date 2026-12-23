@@ -554,7 +554,7 @@ class UpdateSettings(SettingsSection):
             self.langs.tr(
                 "settings.general.update.actions.updates_channel.selector_choices.nightly"
             ),
-            "nightly",
+            "alpha",
         )
         self.updates_channel_selector.setToolTip(
             self.langs.tr(
