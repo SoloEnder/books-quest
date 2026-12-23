@@ -266,11 +266,6 @@ class SettingsSection(QtWidgets.QWidget):
         self._child_sections[section.SECTION_NAME] = section
         self.base_lyt.addWidget(section)
 
-    def apply_settings(self):
-        """
-        This is where must be the recuperation and the appliance of the new settings value
-        """
-
 
 class GeneralSettings(SettingsSection):
     def __init__(
