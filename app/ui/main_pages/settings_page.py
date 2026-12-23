@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import logging
 import webbrowser
 
@@ -62,7 +63,14 @@ class SettingsPage(base_page.BasePage):
                 self.res_files.get_res("assets.icons.question_circle")
             ),
         )
-
+        # -- A pop up to ask user what to do when exiting the page without applying the changes
+        self.ask_confirm_window = QtWidgets.QMessageBox(
+            self,
+            text="You have unapplied changes !",
+            standardButtons=QtWidgets.QMessageBox.StandardButton.Apply
+            | QtWidgets.QMessageBox.StandardButton.Abort
+            | QtWidgets.QMessageBox.StandardButton.Cancel,
+        )
         self.apply_button = QtWidgets.QPushButton(
             self.langs.tr("shared.actions.apply_changes")
         )
@@ -103,12 +111,58 @@ class SettingsPage(base_page.BasePage):
         self.qt_signals.emit_signal(
             "edit_progress_msg", self.langs.tr("settings.msg.applying_changes")
         )
-        self.qt_signals.emit_signal("apply_settings_sg")
+        self.settings.save_user_settings(self.res_files.get_res("data.user.settings"))
         self.qt_signals.emit_signal("refresh_ui_sg")
         self.qt_signals.emit_signal("edit_progress_msg", "")
         QtWidgets.QMessageBox.information(
             None, "Settings", self.langs.tr("settings.msg.settings_updated")
         )
+
+    def on_closing(self) -> bool:
+        """
+        Check if the changes have been applied.
+        If they aren't saved, a pop up asking user what to do will be shown
+        """
+        settings_applied = self.settings_applied()
+
+        if settings_applied:
+            return True
+
+        clicked_button = self.ask_confirm_window.exec()
+        if clicked_button == QtWidgets.QMessageBox.StandardButton.Apply:
+            self.apply_and_refresh()
+
+        elif clicked_button == QtWidgets.QMessageBox.StandardButton.Abort:
+            self.settings.load_user_settings()
+            return True
+
+        elif clicked_button == QtWidgets.QMessageBox.StandardButton.Cancel:
+            return False
+
+        return True
+
+    def settings_applied(self):
+        # -- Save user settings in a temporary file --
+        self.settings.save_user_settings(self.res_files.get_res("tmp.user_settings"))
+        real_settings_hash = self.get_settings_file_hash(
+            self.res_files.get_res("data.user.settings")
+        )
+        tmp_settings_hash = self.get_settings_file_hash(
+            self.res_files.get_res("tmp.user_settings")
+        )
+        return real_settings_hash == tmp_settings_hash
+
+    def get_settings_file_hash(self, filepath: str):
+        """
+        Intended to get the sha256 of a settings file. Can be used on any file.
+
+        Parameters
+        ----------
+        - filepath (str): the path to the file
+        """
+        with open(filepath, "rb") as f:
+            settings_hash = hashlib.file_digest(f, "sha256")
+        return settings_hash.hexdigest()
 
     def has_section(self, section: SettingsSection) -> bool:
         """
@@ -224,9 +278,6 @@ class SettingsSection(QtWidgets.QWidget):
         self.header_lb = QtWidgets.QLabel(self.langs.tr(header_lang_path))
         self.header_lb.setProperty("role", "h2")
         self.base_lyt.addWidget(self.header_lb, 0, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
-
-        # --- Connecting the signal emitted when an appliance of the new settings is request
-        self.qt_signals.connect_to_signal("apply_settings_sg", self.apply_settings)
 
     def has_child_section(self, section: SettingsSection) -> bool:
         """
