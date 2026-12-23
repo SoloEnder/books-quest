@@ -24,7 +24,7 @@ Unfortunately, Book Quest is currently only available for Windows or by building
 git clone --depth=1 https://github.com/SoloEnder/books-quest.git
 
 # Or, if you wan to have access to the latest features before they comes out to the main branch :
-git clone --depth=1 -b stable-not-released  https://github.com/SoloEnder/books-quest.git
+git clone --depth=1 -b alpha  https://github.com/SoloEnder/books-quest.git
 ```
 
 - Create and activate a Python virtual environment (optional, but recommended).
