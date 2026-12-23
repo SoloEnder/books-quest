@@ -368,15 +368,15 @@ class ThemeSettings(SettingsSection):
                 str(self.settings.get_setting_value("general.appearance.theme"))
             ]
         )
+        self.theme_selection_combob.currentIndexChanged.connect(
+            lambda: self.settings.set_setting_value(
+                "general.appearance.theme",
+                self.theme_selection_combob.currentData(),
+            )
+        )
         self.base_lyt.setAlignment(QtCore.Qt.AlignmentFlag.AlignLeft)
         self.base_lyt.addWidget(self.edit_theme_lb)
         self.base_lyt.addWidget(self.theme_selection_combob, 1, 1)
-
-    def apply_settings(self):
-        self.settings.set_setting_value(
-            "general.appearance.theme",
-            self.theme_selection_combob.currentData(),
-        )
 
 
 class LangsSettings(SettingsSection):
@@ -419,6 +419,12 @@ class LangsSettings(SettingsSection):
                 str(self.settings.get_setting_value("general.appearance.language"))
             ]
         )
+        self.lang_selection_combob.currentIndexChanged.connect(
+            lambda: self.settings.set_setting_value(
+                "general.appearance.language",
+                self.lang_selection_combob.currentData(),
+            )
+        )
         self.base_lyt.setAlignment(QtCore.Qt.AlignmentFlag.AlignLeft)
         self.base_lyt.addWidget(
             self.lang_selection_lb,
@@ -429,12 +435,6 @@ class LangsSettings(SettingsSection):
             self.lang_selection_combob,
             1,
             1,  # QtGui.Qt.AlignmentFlag.AlignLeft
-        )
-
-    def apply_settings(self):
-        self.settings.set_setting_value(
-            "general.appearance.language",
-            self.lang_selection_combob.currentData(),
         )
 
 
@@ -466,6 +466,12 @@ class ReadingSettings(SettingsSection):
                 "general.readings.show_session_summary_after_reading"
             )
         )
+        self.show_session_summary_after_reading_check_b.checkStateChanged.connect(
+            lambda: self.settings.set_setting_value(
+                "general.readings.show_session_summary_after_reading",
+                self.show_session_summary_after_reading_check_b.isChecked(),
+            )
+        )
         self.show_congratulations_message_when_finishing_book_check_b = QtWidgets.QCheckBox(
             self.langs.tr(
                 "settings.general.readings.show_congratulation_message_when_finishing_book"
@@ -476,19 +482,15 @@ class ReadingSettings(SettingsSection):
                 "general.readings.show_congratulation_message_when_finishing_book"
             )
         )
+        self.show_congratulations_message_when_finishing_book_check_b.checkStateChanged.connect(
+            lambda: self.settings.set_setting_value(
+                "general.readings.show_congratulation_message_when_finishing_book",
+                self.show_congratulations_message_when_finishing_book_check_b.isChecked(),
+            )
+        )
         self.base_lyt.addWidget(self.show_session_summary_after_reading_check_b)
         self.base_lyt.addWidget(
             self.show_congratulations_message_when_finishing_book_check_b
-        )
-
-    def apply_settings(self):
-        self.settings.set_setting_value(
-            "general.readings.show_session_summary_after_reading",
-            self.show_session_summary_after_reading_check_b.isChecked(),
-        )
-        self.settings.set_setting_value(
-            "general.readings.show_congratulation_message_when_finishing_book",
-            self.show_congratulations_message_when_finishing_book_check_b.isChecked(),
         )
 
 
@@ -529,6 +531,17 @@ class UpdateSettings(SettingsSection):
         self.auto_check_for_update_cb = QtWidgets.QCheckBox(
             self.langs.tr("settings.general.update.actions.enable_auto_update_check")
         )
+        self.auto_check_for_update_cb.setChecked(
+            self.settings.get_setting_value("general.update.auto_update_check_enabled")
+        )
+        self.auto_check_for_update_cb.checkStateChanged.connect(
+            lambda: self.settings.set_setting_value(
+                "general.update.auto_update_check_enabled",
+                self.auto_check_for_update_cb.isChecked(),
+            )
+        )
+        self.check_update_b.setObjectName("CheckUpdateButton")
+        self.check_update_b.setSizePolicy(QtWidgets.QSizePolicy())
         self.updates_channel_data = {"stable": 0, "alpha": 1}
         self.updates_channel_selector_lb = QtWidgets.QLabel(
             self.langs.tr(
@@ -566,12 +579,12 @@ class UpdateSettings(SettingsSection):
                 self.settings.get_setting_value("general.update.updates_channel")
             ]
         )
-
-        self.auto_check_for_update_cb.setChecked(
-            self.settings.get_setting_value("general.update.auto_update_check_enabled")
+        self.updates_channel_selector.currentIndexChanged.connect(
+            lambda: self.settings.set_setting_value(
+                "general.update.updates_channel",
+                self.updates_channel_selector.currentData(),
+            )
         )
-        self.check_update_b.setObjectName("CheckUpdateButton")
-        self.check_update_b.setSizePolicy(QtWidgets.QSizePolicy())
         self.base_lyt.addWidget(
             self.current_version_lb, 1, 0, QtCore.Qt.AlignmentFlag.AlignLeft
         )
@@ -584,16 +597,6 @@ class UpdateSettings(SettingsSection):
         )
         self.base_lyt.addWidget(
             self.check_update_b, 4, 0, QtCore.Qt.AlignmentFlag.AlignLeft
-        )
-
-    def apply_settings(self):
-        self.settings.set_setting_value(
-            "general.update.auto_update_check_enabled",
-            self.auto_check_for_update_cb.isChecked(),
-        )
-        self.settings.set_setting_value(
-            "general.update.updates_channel",
-            self.updates_channel_selector.currentData(),
         )
 
 
