@@ -86,6 +86,7 @@
     }
   },
   "tmp": {
-    "_base_": "tmp"
+    "_base_": "tmp",
+    "user_settings": "user_settings.json"
   }
 }
