@@ -199,8 +199,8 @@
           "updates_channel": {
             "selector_label": "Canal de mises à jour",
             "selector_label_tooltip": "Le cannal d'où vous recevrez les mises à jour",
-            "selector_choices": { "stable": "Stable", "nightly": "Nightly" },
-            "selector_tooltip": "Stable -> Le canal des mises à jour stables, recomendées pour les utilisateurs voulant juste utiliser l'application normalement\nNightly -> Pour les testeurs qui n'ont pas peur des bugs..."
+            "selector_choices": { "stable": "Stable", "alpha": "Alpha" },
+            "selector_tooltip": "Stable -> Le canal des mises à jour stables, recomendées pour les utilisateurs voulant juste utiliser l'application normalement\nAlpha -> Pour les testeurs qui n'ont pas peur des bugs..."
           }
         }
       },
