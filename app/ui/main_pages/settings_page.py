@@ -529,7 +529,7 @@ class UpdateSettings(SettingsSection):
         self.auto_check_for_update_cb = QtWidgets.QCheckBox(
             self.langs.tr("settings.general.update.actions.enable_auto_update_check")
         )
-        self.updates_channel_data = {"stable": 0, "nightly": 1}
+        self.updates_channel_data = {"stable": 0, "alpha": 1}
         self.updates_channel_selector_lb = QtWidgets.QLabel(
             self.langs.tr(
                 "settings.general.update.actions.updates_channel.selector_label"
@@ -540,9 +540,9 @@ class UpdateSettings(SettingsSection):
                 "settings.general.update.actions.updates_channel.selector_label_tooltip"
             )
         )
-        self.updates_channel_selector_lb.setObjectName("UpdateChannelSelectorLabel")
+        self.updates_channel_selector_lb.setObjectName("UpdatesChannelSelectorLabel")
         self.updates_channel_selector = QtWidgets.QComboBox()
-        self.updates_channel_selector.setObjectName("UpdateChannelSelector")
+        self.updates_channel_selector.setObjectName("UpdatesChannelSelector")
         self.updates_channel_selector.setMaximumWidth(200)
         self.updates_channel_selector.addItem(
             self.langs.tr(
@@ -552,9 +552,9 @@ class UpdateSettings(SettingsSection):
         )
         self.updates_channel_selector.addItem(
             self.langs.tr(
-                "settings.general.update.actions.updates_channel.selector_choices.nightly"
+                "settings.general.update.actions.updates_channel.selector_choices.alpha"
             ),
-            "nightly",
+            "alpha",
         )
         self.updates_channel_selector.setToolTip(
             self.langs.tr(
