@@ -163,6 +163,7 @@
     "download_pop_up_title": "Check for Updates"
   },
   "settings": {
+    "settings": "Settings",
     "msg": {
       "applying_changes": "Applying settings changes...",
       "settings_updated": "Settings updated !"
