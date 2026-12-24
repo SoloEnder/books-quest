@@ -155,7 +155,15 @@ class SettingsPage(base_page.BasePage):
 
         return True
 
-    def settings_applied(self):
+    def settings_applied(self) -> bool:
+        """
+        Save changes to a temporary file, and check if this file hash is the same as the real user settings file.
+        If the hash aren't the same, then the changes applied to the settings are considered unsaved
+
+        Returns
+        -------
+        - bool: whether the settings changes are considered applied or not.
+        """
         # -- Save user settings in a temporary file --
         self.settings.save_user_settings(self.res_files.get_res("tmp.user_settings"))
         real_settings_hash = self.get_settings_file_hash(
