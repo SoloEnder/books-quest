@@ -15,11 +15,7 @@
       }
     },
     "update": {
-      "auto_update_check_enabled": {
-        "current": true,
-        "choices": [true, false]
-      },
-      "updates_channel": { "current": "stable", "choices": ["stable", "alpha"] }
+      "auto_update_check_enabled": { "current": true, "choices": [true, false] }
     }
   },
   "developer_settings": {
