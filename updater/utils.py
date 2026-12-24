@@ -5,6 +5,7 @@ import shutil
 import typing
 
 import gui
+from packaging.version import InvalidVersion, Version
 
 logger = logging.getLogger("updater.utils")
 
@@ -435,35 +436,32 @@ def compare_versions(
 ) -> typing.Literal["higher", "lower", "equal"]:
     """
     Checks whether `version_a` is higher than `version_b`
+    Special tag "alpha" is supported
 
     Parameters
     ----------
-    - version_a (str): the first version, in semver (major.minor.patch)
-    - version_b (str): the version compared to, in semver (major.minor.patch)
+    - version_a (str): the first version, in semver (major.minor.patch, or major.minor.patch-alpha)
+    - version_b (str): the version compared to, in semver (major.minor.patch, or major.minor.patch-alpha)
 
     Returns
     -------
     - bool: wheter `version_a` version is higher than `version_b`
     """
-    version_a_parts = version_a.split(".")
-    version_b_parts = version_b.split(".")
-
-    if len(version_a_parts) != len(version_b_parts):
-        raise UncomparablesVersionsError(version_a, version_b)
-
-    if version_a_parts == version_b_parts:
+    if version_a == version_b:
         return "equal"
 
-    for index, version_a_part in enumerate(version_a_parts):
-        version_a_part = int(version_a_part)
-        version_b_part = int(version_b_parts[index])
-        if version_a_part > version_b_part:
+    try:
+        is_igher = Version(version_a) > Version(version_b)
+
+    except InvalidVersion:
+        raise UncomparablesVersionsError(version_a, version_b)
+
+    match is_igher:
+        case True:
             return "higher"
 
-        elif version_a_part < version_b_part:
+        case False:
             return "lower"
-
-    return "lower"
 
 
 def get_installation_app_infos(installation_path: str) -> dict:

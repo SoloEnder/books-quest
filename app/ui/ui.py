@@ -249,17 +249,26 @@ class MyStackedWidgets(QtWidgets.QStackedWidget):
         )
 
     @QtCore.Slot(str, bool, dict)
-    def switch_page(self, page_name: str, refresh: bool = False, page_args={}):
+    def switch_page(self, page_name: str, refresh: bool = False, page_args={}) -> bool:
         """
         Change the current widget displayed by the value of <name> in the attribute <pages>
 
         Args:
             - page_name (str): the name of the page, a key of the attribute <pages>.
             - refresh (bool): if true, the page will be refreshed. default to False
-        """
 
-        self.logger.info(f"Switching to page {page_name}...")
+        Returns
+            - bool: wether the page switching has been a succes or not
+        """
         if page_name in self.pages.keys():
+            close_active_page = self.currentWidget().on_closing()  # type: ignore
+            if not close_active_page:
+                self.logger.info(
+                    f"Page {page_name} refused to close itself, aborting page switching"
+                )
+                return False
+
+            self.logger.info(f"Switching to page {page_name}...")
             self.qt_signals.emit_signal(
                 "edit_progress_msg", self.langs.tr("shared.msg.loading_page")
             )
@@ -280,15 +289,19 @@ class MyStackedWidgets(QtWidgets.QStackedWidget):
             else:
                 self.history.insert(0, self.current_page_infos)
             self.qt_signals.emit_signal("edit_progress_msg", " ")
+            return True
 
         else:
             self.logger.error(f"Page <{page_name}> not found !")
+            return False
 
     @QtCore.Slot(bool)
     def close_page(self):
 
         if len(self.history) > 1:
-            self.switch_page(self.history[1][0], True, self.history[1][2])
+            success = self.switch_page(self.history[1][0], True, self.history[1][2])
+            if not success:
+                return
             del self.history[1]
             del self.history[0]
 

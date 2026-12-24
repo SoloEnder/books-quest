@@ -5,6 +5,7 @@ import pathlib
 import time
 import webbrowser
 
+from packaging.version import InvalidVersion, Version
 from PySide6 import QtCore, QtWidgets
 
 from app.src import (
@@ -348,12 +349,14 @@ class AppSystem:
             "edit_progress_msg", self.langs.tr("updates.infos.checking_for_updates")
         )
         release_infos = update_tools.get_latest_release_infos(
-            "https://api.github.com/repos/soloender/books-quest/releases/latest",
+            "https://api.github.com/repos/soloender/books-quest/releases",
             self.langs,
         )
         if not release_infos:
             self.qt_signals.emit_signal("edit_progress_msg", " ")
             return
+
+        release_infos = release_infos[0]
         pop_up_title = self.langs.tr("updates.download_pop_up_title")
         release_version = release_infos[
             "tag_name"
@@ -361,13 +364,13 @@ class AppSystem:
 
         # Checking if the latest release is an update
         try:
-            is_update = update_tools.is_higher_version(
-                release_version.split("v")[1], self.app_infos["app_version"]
-            )
+            is_update = Version(release_version.split("v")[1]) > Version(
+                self.app_infos["app_version"]
+            )  # Check if the release version is higher than the app version
 
-        except update_tools.UncomparablesVersionsError:
+        except InvalidVersion:
             self.logger.error(
-                f"Could not compare latest release version to app version tag name='{release_version}', app_version='{self.app_infos['app_version']}'"
+                f"Could not compare latest release version to app version release_tag='{release_version}', app_version='{self.app_infos['app_version']}'"
             )
             self.qt_signals.emit_signal(
                 "notify_sg",

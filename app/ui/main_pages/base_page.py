@@ -62,3 +62,18 @@ class BasePage(QtWidgets.QWidget):
 
         else:
             self.base_main_lyt.addWidget(self.main_scrollarea, new_row, new_column)
+
+    def closeEvent(self, event: QtGui.QCloseEvent, /) -> None:
+        close = self.on_closing()
+        if close:
+            return super().closeEvent(event)
+
+        event.ignore()
+
+    def on_closing(self) -> bool:
+        """
+        This method is called when closing a page.
+        It's intended to be overwrote by the sublasses.
+        This method must ALWAYS return a boolean value, to let the caller know if the page can be closed or not.
+        """
+        return True

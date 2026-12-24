@@ -28,7 +28,9 @@
       "shelf_creation": "Nouvelle étagère",
       "go_to": "Aller à:",
       "restore_default_cover": "Restaurer la couverture par défaut",
-      "download": "Télécharger"
+      "download": "Télécharger",
+      "apply_changes": "Appliquer les changements",
+      "discard_changes": "Supprimer les changements"
     },
     "basic_error_notification": {
       "title": "Avertissement",
@@ -46,7 +48,8 @@
       "renaming_future": "Il sera renommé en : ",
       "invalid_page_index": "Cette page n'existe pas !",
       "no_search_result": "Aucun élément ne correspond à votre recherche",
-      "indev_warn": "Ce programme est en cours de développement ! Si vous expérimentez des bugs ou voulez proposer des fonctionnalitées, veuillez nous en informer <a href='https://github.com/SoloEnder/books-quest/issues'>ici</a>"
+      "indev_warn": "Ce programme est en cours de développement ! Si vous expérimentez des bugs ou voulez proposer des fonctionnalitées, veuillez nous en informer <a href='https://github.com/SoloEnder/books-quest/issues'>ici</a>",
+      "unsaved_changes_warn": "Vous avez des changements non enregistrés !"
     },
     "infos": {
       "type": "Type",
@@ -160,6 +163,7 @@
     "download_pop_up_title": "Recherche de mise à jour"
   },
   "settings": {
+    "settings": "Paramètres",
     "msg": {
       "applying_changes": "Application des nouveaux paramètres...",
       "settings_updated": "Paramètres mis à jour !"
@@ -194,7 +198,13 @@
         "section_description": "Paramètres concernant les mises à jour de l'application",
         "actions": {
           "check_update": "Vérifier les mises à jour",
-          "enable_auto_update_check": "Vérifier automatiquement les mise à jour (au démarrage)"
+          "enable_auto_update_check": "Vérifier automatiquement les mise à jour (au démarrage)",
+          "updates_channel": {
+            "selector_label": "Canal de mises à jour",
+            "selector_label_tooltip": "Le cannal d'où vous recevrez les mises à jour",
+            "selector_choices": { "stable": "Stable", "alpha": "Alpha" },
+            "selector_tooltip": "Stable -> Le canal des mises à jour stables, recomendées pour les utilisateurs voulant juste utiliser l'application normalement\nAlpha -> Pour les testeurs qui n'ont pas peur des bugs..."
+          }
         }
       },
       "help": {

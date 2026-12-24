@@ -28,7 +28,9 @@
       "shelf_creation": "New shelf",
       "go_to": "Go to :",
       "restore_default_cover": "Restore default cover",
-      "download": "Download"
+      "download": "Download",
+      "apply_changes": "Apply Changes",
+      "discard_changes": "Discard changes"
     },
     "basic_error_notification": {
       "title": "Warning",
@@ -47,7 +49,8 @@
       "renaming_future": "This element will be renamed as : ",
       "invalid_page_index": "This page doesn't exists !",
       "no_search_result": "No items match your search",
-      "indev_warn": "This program is in developement ! If you encounter bugs, or wish to suggest new features, please let us know <a href='https://github.com/SoloEnder/books-quest/issues'>here</a>"
+      "indev_warn": "This program is in developement ! If you encounter bugs, or wish to suggest new features, please let us know <a href='https://github.com/SoloEnder/books-quest/issues'>here</a>",
+      "unsaved_changes_warn": "You have unsaved changes !"
     },
     "infos": {
       "type": "Type",
@@ -160,6 +163,7 @@
     "download_pop_up_title": "Check for Updates"
   },
   "settings": {
+    "settings": "Settings",
     "msg": {
       "applying_changes": "Applying settings changes...",
       "settings_updated": "Settings updated !"
@@ -194,7 +198,13 @@
         "section_description": "Settings related to the updates of the application",
         "actions": {
           "check_update": "Check for updates",
-          "enable_auto_update_check": "Check for updates automatically (on startup)"
+          "enable_auto_update_check": "Check for updates automatically (on startup)",
+          "updates_channel": {
+            "selector_label": "Updates channel",
+            "selector_label_tooltip": "The channel through which you will receive updates",
+            "selector_choices": { "stable": "Stable", "alpha": "Alpha" },
+            "selector_tooltip": "Stable -> The stable channel, recommended if you just want to use the app normally\nAlpha -> For testers who don't mind dealing with bugs..."
+          }
         }
       },
       "help": {
