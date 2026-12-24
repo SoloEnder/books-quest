@@ -68,18 +68,22 @@ class SettingsPage(base_page.BasePage):
             self,
             text=self.langs.tr("shared.msg.unsaved_changes_warn"),
         )
+        self.exit_confirm_window.setObjectName("ExitWithoutSavingWindow")
         self.apply_changes_btn = self.exit_confirm_window.addButton(
             self.langs.tr("shared.actions.apply_changes"),
             QtWidgets.QMessageBox.ButtonRole.ApplyRole,
         )
+        self.apply_changes_btn.setObjectName("ApplyChangesButton")
         self.abort_changes_btn = self.exit_confirm_window.addButton(
             self.langs.tr("shared.actions.discard_changes"),
             QtWidgets.QMessageBox.ButtonRole.DestructiveRole,
         )
+        self.abort_changes_btn.setObjectName("AbortChangesButton")
         self.cancel_exit_btn = self.exit_confirm_window.addButton(
             self.langs.tr("shared.actions.cancel"),
             QtWidgets.QMessageBox.ButtonRole.RejectRole,
         )
+        self.cancel_exit_btn.setObjectName("CancelButton")
 
         self.apply_button = QtWidgets.QPushButton(
             self.langs.tr("shared.actions.apply_changes")
