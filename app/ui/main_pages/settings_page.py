@@ -64,19 +64,19 @@ class SettingsPage(base_page.BasePage):
             ),
         )
         # -- A pop up to ask user what to do when exiting the page without applying the changes
-        self.ask_confirm_window = QtWidgets.QMessageBox(
+        self.exit_confirm_window = QtWidgets.QMessageBox(
             self,
             text=self.langs.tr("shared.msg.unsaved_changes_warn"),
         )
-        self.apply_changes_btn = self.ask_confirm_window.addButton(
+        self.apply_changes_btn = self.exit_confirm_window.addButton(
             self.langs.tr("shared.actions.apply_changes"),
             QtWidgets.QMessageBox.ButtonRole.ApplyRole,
         )
-        self.abort_changes_btn = self.ask_confirm_window.addButton(
+        self.abort_changes_btn = self.exit_confirm_window.addButton(
             self.langs.tr("shared.actions.discard_changes"),
             QtWidgets.QMessageBox.ButtonRole.DestructiveRole,
         )
-        self.cancel_exit_btn = self.ask_confirm_window.addButton(
+        self.cancel_exit_btn = self.exit_confirm_window.addButton(
             self.langs.tr("shared.actions.cancel"),
             QtWidgets.QMessageBox.ButtonRole.RejectRole,
         )
@@ -138,15 +138,15 @@ class SettingsPage(base_page.BasePage):
         if settings_applied:
             return True
 
-        self.ask_confirm_window.exec()
-        if self.ask_confirm_window.clickedButton() == self.apply_changes_btn:
+        self.exit_confirm_window.exec()
+        if self.exit_confirm_window.clickedButton() == self.apply_changes_btn:
             self.apply_and_refresh()
 
-        elif self.ask_confirm_window.clickedButton() == self.abort_changes_btn:
+        elif self.exit_confirm_window.clickedButton() == self.abort_changes_btn:
             self.settings.load_user_settings()
             return True
 
-        elif self.ask_confirm_window.clickedButton() == self.cancel_exit_btn:
+        elif self.exit_confirm_window.clickedButton() == self.cancel_exit_btn:
             return False
 
         return True
