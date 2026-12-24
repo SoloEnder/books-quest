@@ -148,6 +148,7 @@ class SettingsPage(base_page.BasePage):
 
         elif self.exit_confirm_window.clickedButton() == self.abort_changes_btn:
             self.settings.load_user_settings()
+            self.settings.apply_user_settings()
             return True
 
         elif self.exit_confirm_window.clickedButton() == self.cancel_exit_btn:
