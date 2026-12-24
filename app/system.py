@@ -364,20 +364,9 @@ class AppSystem:
 
         # Checking if the latest release is an update
         try:
-            if (
-                release_infos["prerelease"]
-                and self.settings.get_setting_value("general.update.updates_channel")
-                == "stable"
-            ):
-                self.logger.info(
-                    "Ignoring latest release, because it's a prerelease and user is in 'stable' channel,"
-                )
-                is_update = False
-
-            else:
-                is_update = Version(release_version.split("v")[1]) > Version(
-                    self.app_infos["app_version"]
-                )  # Check if the release version is higher than the app version
+            is_update = Version(release_version.split("v")[1]) > Version(
+                self.app_infos["app_version"]
+            )  # Check if the release version is higher than the app version
 
         except InvalidVersion:
             self.logger.error(

@@ -614,65 +614,14 @@ class UpdateSettings(SettingsSection):
         )
         self.check_update_b.setObjectName("CheckUpdateButton")
         self.check_update_b.setSizePolicy(QtWidgets.QSizePolicy())
-        self.updates_channel_data = {
-            "stable": 0,
-            "alpha": 1,
-            "nightly": 1,
-        }  # "nightly" is here for compatibility purpose
-        self.updates_channel_selector_lb = QtWidgets.QLabel(
-            self.langs.tr(
-                "settings.general.update.actions.updates_channel.selector_label"
-            )
-        )
-        self.updates_channel_selector_lb.setToolTip(
-            self.langs.tr(
-                "settings.general.update.actions.updates_channel.selector_label_tooltip"
-            )
-        )
-        self.updates_channel_selector_lb.setObjectName("UpdatesChannelSelectorLabel")
-        self.updates_channel_selector = QtWidgets.QComboBox()
-        self.updates_channel_selector.setObjectName("UpdatesChannelSelector")
-        self.updates_channel_selector.setMaximumWidth(200)
-        self.updates_channel_selector.addItem(
-            self.langs.tr(
-                "settings.general.update.actions.updates_channel.selector_choices.stable"
-            ),
-            "stable",
-        )
-        self.updates_channel_selector.addItem(
-            self.langs.tr(
-                "settings.general.update.actions.updates_channel.selector_choices.alpha"
-            ),
-            "alpha",
-        )
-        self.updates_channel_selector.setToolTip(
-            self.langs.tr(
-                "settings.general.update.actions.updates_channel.selector_tooltip"
-            )
-        )
-        self.updates_channel_selector.setCurrentIndex(
-            self.updates_channel_data[
-                self.settings.get_setting_value("general.update.updates_channel")
-            ]
-        )
-        self.updates_channel_selector.currentIndexChanged.connect(
-            lambda: self.settings.set_setting_value(
-                "general.update.updates_channel",
-                self.updates_channel_selector.currentData(),
-            )
-        )
         self.base_lyt.addWidget(
             self.current_version_lb, 1, 0, QtCore.Qt.AlignmentFlag.AlignLeft
         )
         self.base_lyt.addWidget(
-            self.updates_channel_selector_lb, 2, 0, QtCore.Qt.AlignmentFlag.AlignLeft
-        )
-        self.base_lyt.addWidget(self.updates_channel_selector, 2, 1)
-        self.base_lyt.addWidget(
-            self.auto_check_for_update_cb, 3, 0, QtCore.Qt.AlignmentFlag.AlignLeft
+            self.auto_check_for_update_cb, 2, 0, QtCore.Qt.AlignmentFlag.AlignLeft
         )
         self.base_lyt.addWidget(
-            self.check_update_b, 4, 0, QtCore.Qt.AlignmentFlag.AlignLeft
+            self.check_update_b, 3, 0, QtCore.Qt.AlignmentFlag.AlignLeft
         )
 
 
