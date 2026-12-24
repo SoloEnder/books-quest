@@ -614,7 +614,11 @@ class UpdateSettings(SettingsSection):
         )
         self.check_update_b.setObjectName("CheckUpdateButton")
         self.check_update_b.setSizePolicy(QtWidgets.QSizePolicy())
-        self.updates_channel_data = {"stable": 0, "alpha": 1}
+        self.updates_channel_data = {
+            "stable": 0,
+            "alpha": 1,
+            "nightly": 1,
+        }  # "nightly" is here for compatibility purpose
         self.updates_channel_selector_lb = QtWidgets.QLabel(
             self.langs.tr(
                 "settings.general.update.actions.updates_channel.selector_label"
