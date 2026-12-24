@@ -29,7 +29,8 @@
       "go_to": "Aller à:",
       "restore_default_cover": "Restaurer la couverture par défaut",
       "download": "Télécharger",
-      "apply_changes": "Appliquer les changements"
+      "apply_changes": "Appliquer les changements",
+      "discard_changes": "Supprimer les changements"
     },
     "basic_error_notification": {
       "title": "Avertissement",
@@ -47,7 +48,8 @@
       "renaming_future": "Il sera renommé en : ",
       "invalid_page_index": "Cette page n'existe pas !",
       "no_search_result": "Aucun élément ne correspond à votre recherche",
-      "indev_warn": "Ce programme est en cours de développement ! Si vous expérimentez des bugs ou voulez proposer des fonctionnalitées, veuillez nous en informer <a href='https://github.com/SoloEnder/books-quest/issues'>ici</a>"
+      "indev_warn": "Ce programme est en cours de développement ! Si vous expérimentez des bugs ou voulez proposer des fonctionnalitées, veuillez nous en informer <a href='https://github.com/SoloEnder/books-quest/issues'>ici</a>",
+      "unsaved_changes_warn": "Vous avez des changements non enregistrés !"
     },
     "infos": {
       "type": "Type",
@@ -161,6 +163,7 @@
     "download_pop_up_title": "Recherche de mise à jour"
   },
   "settings": {
+    "settings": "Paramètres",
     "msg": {
       "applying_changes": "Application des nouveaux paramètres...",
       "settings_updated": "Paramètres mis à jour !"

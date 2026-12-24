@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import logging
 import webbrowser
 
@@ -63,6 +64,30 @@ class SettingsPage(base_page.BasePage):
             ),
         )
 
+        # -- A pop up to ask user what to do when exiting the page without applying the changes
+        self.exit_confirm_window = QtWidgets.QMessageBox(
+            QtWidgets.QMessageBox.Icon.Warning,
+            self.langs.tr("settings.settings"),
+            self.langs.tr("shared.msg.unsaved_changes_warn"),
+            parent=self,
+        )
+        self.exit_confirm_window.setObjectName("ExitWithoutSavingWindow")
+        self.apply_changes_btn = self.exit_confirm_window.addButton(
+            self.langs.tr("shared.actions.apply_changes"),
+            QtWidgets.QMessageBox.ButtonRole.ApplyRole,
+        )
+        self.apply_changes_btn.setObjectName("ApplyChangesButton")
+        self.abort_changes_btn = self.exit_confirm_window.addButton(
+            self.langs.tr("shared.actions.discard_changes"),
+            QtWidgets.QMessageBox.ButtonRole.DestructiveRole,
+        )
+        self.abort_changes_btn.setObjectName("AbortChangesButton")
+        self.cancel_exit_btn = self.exit_confirm_window.addButton(
+            self.langs.tr("shared.actions.cancel"),
+            QtWidgets.QMessageBox.ButtonRole.RejectRole,
+        )
+        self.cancel_exit_btn.setObjectName("CancelButton")
+
         self.apply_button = QtWidgets.QPushButton(
             self.langs.tr("shared.actions.apply_changes")
         )
@@ -103,12 +128,67 @@ class SettingsPage(base_page.BasePage):
         self.qt_signals.emit_signal(
             "edit_progress_msg", self.langs.tr("settings.msg.applying_changes")
         )
-        self.qt_signals.emit_signal("apply_settings_sg")
+        self.settings.save_user_settings(self.res_files.get_res("data.user.settings"))
         self.qt_signals.emit_signal("refresh_ui_sg")
         self.qt_signals.emit_signal("edit_progress_msg", "")
         QtWidgets.QMessageBox.information(
             None, "Settings", self.langs.tr("settings.msg.settings_updated")
         )
+
+    def on_closing(self) -> bool:
+        """
+        Check if the changes have been applied.
+        If they aren't saved, a pop up asking user what to do will be shown
+        """
+        settings_applied = self.settings_applied()
+
+        if settings_applied:
+            return True
+
+        self.exit_confirm_window.exec()
+        if self.exit_confirm_window.clickedButton() == self.apply_changes_btn:
+            self.apply_and_refresh()
+
+        elif self.exit_confirm_window.clickedButton() == self.abort_changes_btn:
+            self.settings.load_user_settings()
+            self.settings.apply_user_settings()
+            return True
+
+        elif self.exit_confirm_window.clickedButton() == self.cancel_exit_btn:
+            return False
+
+        return True
+
+    def settings_applied(self) -> bool:
+        """
+        Save changes to a temporary file, and check if this file hash is the same as the real user settings file.
+        If the hash aren't the same, then the changes applied to the settings are considered unsaved
+
+        Returns
+        -------
+        - bool: whether the settings changes are considered applied or not.
+        """
+        # -- Save user settings in a temporary file --
+        self.settings.save_user_settings(self.res_files.get_res("tmp.user_settings"))
+        real_settings_hash = self.get_settings_file_hash(
+            self.res_files.get_res("data.user.settings")
+        )
+        tmp_settings_hash = self.get_settings_file_hash(
+            self.res_files.get_res("tmp.user_settings")
+        )
+        return real_settings_hash == tmp_settings_hash
+
+    def get_settings_file_hash(self, filepath: str):
+        """
+        Intended to get the sha256 of a settings file. Can be used on any file.
+
+        Parameters
+        ----------
+        - filepath (str): the path to the file
+        """
+        with open(filepath, "rb") as f:
+            settings_hash = hashlib.file_digest(f, "sha256")
+        return settings_hash.hexdigest()
 
     def has_section(self, section: SettingsSection) -> bool:
         """
@@ -225,9 +305,6 @@ class SettingsSection(QtWidgets.QWidget):
         self.header_lb.setProperty("role", "h2")
         self.base_lyt.addWidget(self.header_lb, 0, 0, QtCore.Qt.AlignmentFlag.AlignLeft)
 
-        # --- Connecting the signal emitted when an appliance of the new settings is request
-        self.qt_signals.connect_to_signal("apply_settings_sg", self.apply_settings)
-
     def has_child_section(self, section: SettingsSection) -> bool:
         """
         Check if `section` is a child of this SettingsSection.
@@ -265,11 +342,6 @@ class SettingsSection(QtWidgets.QWidget):
         """
         self._child_sections[section.SECTION_NAME] = section
         self.base_lyt.addWidget(section)
-
-    def apply_settings(self):
-        """
-        This is where must be the recuperation and the appliance of the new settings value
-        """
 
 
 class GeneralSettings(SettingsSection):
@@ -368,15 +440,15 @@ class ThemeSettings(SettingsSection):
                 str(self.settings.get_setting_value("general.appearance.theme"))
             ]
         )
+        self.theme_selection_combob.currentIndexChanged.connect(
+            lambda: self.settings.set_setting_value(
+                "general.appearance.theme",
+                self.theme_selection_combob.currentData(),
+            )
+        )
         self.base_lyt.setAlignment(QtCore.Qt.AlignmentFlag.AlignLeft)
         self.base_lyt.addWidget(self.edit_theme_lb)
         self.base_lyt.addWidget(self.theme_selection_combob, 1, 1)
-
-    def apply_settings(self):
-        self.settings.set_setting_value(
-            "general.appearance.theme",
-            self.theme_selection_combob.currentData(),
-        )
 
 
 class LangsSettings(SettingsSection):
@@ -419,6 +491,12 @@ class LangsSettings(SettingsSection):
                 str(self.settings.get_setting_value("general.appearance.language"))
             ]
         )
+        self.lang_selection_combob.currentIndexChanged.connect(
+            lambda: self.settings.set_setting_value(
+                "general.appearance.language",
+                self.lang_selection_combob.currentData(),
+            )
+        )
         self.base_lyt.setAlignment(QtCore.Qt.AlignmentFlag.AlignLeft)
         self.base_lyt.addWidget(
             self.lang_selection_lb,
@@ -429,12 +507,6 @@ class LangsSettings(SettingsSection):
             self.lang_selection_combob,
             1,
             1,  # QtGui.Qt.AlignmentFlag.AlignLeft
-        )
-
-    def apply_settings(self):
-        self.settings.set_setting_value(
-            "general.appearance.language",
-            self.lang_selection_combob.currentData(),
         )
 
 
@@ -466,6 +538,12 @@ class ReadingSettings(SettingsSection):
                 "general.readings.show_session_summary_after_reading"
             )
         )
+        self.show_session_summary_after_reading_check_b.checkStateChanged.connect(
+            lambda: self.settings.set_setting_value(
+                "general.readings.show_session_summary_after_reading",
+                self.show_session_summary_after_reading_check_b.isChecked(),
+            )
+        )
         self.show_congratulations_message_when_finishing_book_check_b = QtWidgets.QCheckBox(
             self.langs.tr(
                 "settings.general.readings.show_congratulation_message_when_finishing_book"
@@ -476,19 +554,15 @@ class ReadingSettings(SettingsSection):
                 "general.readings.show_congratulation_message_when_finishing_book"
             )
         )
+        self.show_congratulations_message_when_finishing_book_check_b.checkStateChanged.connect(
+            lambda: self.settings.set_setting_value(
+                "general.readings.show_congratulation_message_when_finishing_book",
+                self.show_congratulations_message_when_finishing_book_check_b.isChecked(),
+            )
+        )
         self.base_lyt.addWidget(self.show_session_summary_after_reading_check_b)
         self.base_lyt.addWidget(
             self.show_congratulations_message_when_finishing_book_check_b
-        )
-
-    def apply_settings(self):
-        self.settings.set_setting_value(
-            "general.readings.show_session_summary_after_reading",
-            self.show_session_summary_after_reading_check_b.isChecked(),
-        )
-        self.settings.set_setting_value(
-            "general.readings.show_congratulation_message_when_finishing_book",
-            self.show_congratulations_message_when_finishing_book_check_b.isChecked(),
         )
 
 
@@ -529,6 +603,17 @@ class UpdateSettings(SettingsSection):
         self.auto_check_for_update_cb = QtWidgets.QCheckBox(
             self.langs.tr("settings.general.update.actions.enable_auto_update_check")
         )
+        self.auto_check_for_update_cb.setChecked(
+            self.settings.get_setting_value("general.update.auto_update_check_enabled")
+        )
+        self.auto_check_for_update_cb.checkStateChanged.connect(
+            lambda: self.settings.set_setting_value(
+                "general.update.auto_update_check_enabled",
+                self.auto_check_for_update_cb.isChecked(),
+            )
+        )
+        self.check_update_b.setObjectName("CheckUpdateButton")
+        self.check_update_b.setSizePolicy(QtWidgets.QSizePolicy())
         self.updates_channel_data = {"stable": 0, "alpha": 1}
         self.updates_channel_selector_lb = QtWidgets.QLabel(
             self.langs.tr(
@@ -566,12 +651,12 @@ class UpdateSettings(SettingsSection):
                 self.settings.get_setting_value("general.update.updates_channel")
             ]
         )
-
-        self.auto_check_for_update_cb.setChecked(
-            self.settings.get_setting_value("general.update.auto_update_check_enabled")
+        self.updates_channel_selector.currentIndexChanged.connect(
+            lambda: self.settings.set_setting_value(
+                "general.update.updates_channel",
+                self.updates_channel_selector.currentData(),
+            )
         )
-        self.check_update_b.setObjectName("CheckUpdateButton")
-        self.check_update_b.setSizePolicy(QtWidgets.QSizePolicy())
         self.base_lyt.addWidget(
             self.current_version_lb, 1, 0, QtCore.Qt.AlignmentFlag.AlignLeft
         )
@@ -584,16 +669,6 @@ class UpdateSettings(SettingsSection):
         )
         self.base_lyt.addWidget(
             self.check_update_b, 4, 0, QtCore.Qt.AlignmentFlag.AlignLeft
-        )
-
-    def apply_settings(self):
-        self.settings.set_setting_value(
-            "general.update.auto_update_check_enabled",
-            self.auto_check_for_update_cb.isChecked(),
-        )
-        self.settings.set_setting_value(
-            "general.update.updates_channel",
-            self.updates_channel_selector.currentData(),
         )
 
 
