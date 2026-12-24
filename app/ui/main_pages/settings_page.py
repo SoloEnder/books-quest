@@ -63,10 +63,13 @@ class SettingsPage(base_page.BasePage):
                 self.res_files.get_res("assets.icons.question_circle")
             ),
         )
+
         # -- A pop up to ask user what to do when exiting the page without applying the changes
         self.exit_confirm_window = QtWidgets.QMessageBox(
-            self,
-            text=self.langs.tr("shared.msg.unsaved_changes_warn"),
+            QtWidgets.QMessageBox.Icon.Warning,
+            "Settings",
+            self.langs.tr("shared.msg.unsaved_changes_warn"),
+            parent=self,
         )
         self.exit_confirm_window.setObjectName("ExitWithoutSavingWindow")
         self.apply_changes_btn = self.exit_confirm_window.addButton(
