@@ -645,13 +645,11 @@ class BookCreationPage(base_page.BasePage):
 
         if self.starting_read_date_de.isEnabled():
             books_infos["starting_read_date"] = (
-                self.starting_read_date_de.date().toString(QtCore.Qt.DateFormat.ISODate)
+                self.starting_read_date_de.date().toPython()
             )
 
         if self.end_read_date_de.isEnabled():
-            books_infos["end_read_date"] = self.end_read_date_de.date().toString(
-                QtCore.Qt.DateFormat.ISODate
-            )
+            books_infos["end_read_date"] = self.end_read_date_de.date().toPython()
 
         # Parents shelves
         books_infos["parents_shelves"] = self.get_selected_shelves()
