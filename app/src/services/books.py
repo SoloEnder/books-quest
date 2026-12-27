@@ -691,6 +691,18 @@ class BooksService:
             book_data["creation_date"] = book_data["creation_date"].strftime(
                 contexts.ISO_8601_DATE_FMT["date_time"]
             )
+
+            # -- Convert reading start/end date into strings --
+            if book_data["starting_read_date"]:
+                book_data["starting_read_date"] = book_data[
+                    "starting_read_date"
+                ].strftime(contexts.ISO_8601_DATE_FMT["date"])
+
+            if book_data["end_read_date"]:
+                book_data["end_read_date"] = book_data["end_read_date"].strftime(
+                    contexts.ISO_8601_DATE_FMT["date"]
+                )
+            # --------------------------------------------------
             book_data["parents_shelves_ids"] = []
 
             for shelf in book_data["parents_shelves"]:
@@ -744,6 +756,20 @@ class BooksService:
                 book_data["reading_state"] = book_sys.Book.ReadingState[
                     book_data["reading_state"]
                 ]
+
+                # -- Convert reading start/end date into datetime objects --
+                if "starting_read_date" in book_data:
+                    book_data["starting_read_date"] = datetime.strptime(
+                        book_data["starting_read_date"],
+                        contexts.ISO_8601_DATE_FMT["date"],
+                    )
+
+                if "end_read_date" in book_data:
+                    book_data["end_read_date"] = datetime.strptime(
+                        book_data["end_read_date"],
+                        contexts.ISO_8601_DATE_FMT["date"],
+                    )
+                # ----------------------------------------------------------
 
                 # - The book read pages is the sum of all reading sessions read pages
                 # The line below prevent the 'read_pages' attr of a book from having a value
