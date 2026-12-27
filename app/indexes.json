@@ -51,8 +51,8 @@
     },
     "langs": {
       "_base_": "lang",
-      "fr": "fr.json",
-      "en": "en.json"
+      "fr": "fr_FR.json",
+      "en": "en_US.json"
     }
   },
   "data": {
