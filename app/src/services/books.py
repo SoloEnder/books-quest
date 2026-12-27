@@ -9,6 +9,7 @@ from PIL.Image import Image
 from PySide6 import QtWidgets
 
 from app.src import book_sys
+from app.src.book_sys import Book, ReadingSession, Shelf
 from app.src.services import qt_signals, res_files
 from app.utils import contexts, images_tools
 from app.utils.compat import BooksDataCompat
@@ -629,14 +630,18 @@ class BooksService:
 
     def _serialize_reading_sessions(self, book: Book) -> list[dict]:
         """
-        Serialize non json serializable elements in the readings session of a Book, such as `ReadingSessionTime`
+        Serialize non json serializable elements in the readings session of a Book, such as `datetime`
         Return the result into a list of dict (each dict is the serialized data of a reading session)
         """
         data = []
         for session in book.reading_sessions.values():
             session_data = session.get_data()
-            session_data["start_date"] = session_data["start_date"].get_data()
-            session_data["end_date"] = session_data["end_date"].get_data()
+            session_data["start_date"] = session_data["start_date"].strftime(
+                contexts.ISO_8601_DATE_FMT["date"]
+            )
+            session_data["end_date"] = session_data["end_date"].strftime(
+                contexts.ISO_8601_DATE_FMT["date"]
+            )
             data.append(session_data)
 
         return data
@@ -651,8 +656,12 @@ class BooksService:
         deserialized_data = []
 
         for session_data in reading_sessions:
-            start_date = ReadingSessionTime(*session_data["start_date"].values())
-            end_date = ReadingSessionTime(*session_data["end_date"].values())
+            start_date = datetime.strptime(
+                session_data["start_date"], contexts.ISO_8601_DATE_FMT["date"]
+            )
+            end_date = datetime.strptime(
+                session_data["end_date"], contexts.ISO_8601_DATE_FMT["date"]
+            )
             del session_data["start_date"]
             del session_data["end_date"]
             session = ReadingSession(
