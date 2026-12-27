@@ -39,7 +39,7 @@ class BooksDataCompat:
         - list[dict]: the updated books data
         """
         data = list(books_data)
-        for v in range((max_version + 1) - base_version):
+        for v in range(base_version, max_version):
             if str(v) in self.compat_methods:
                 data = self.compat_methods[str(v)](data)
 
