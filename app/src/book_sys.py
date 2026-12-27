@@ -373,8 +373,8 @@ class Book:
         self.edition = kwargs.get("edition")
         self.summary = kwargs.get("summary")
         self.isbn = kwargs.get("isbn")
-        self.starting_read_date = kwargs.get("starting_read_date")
-        self.end_read_date = kwargs.get("end_read_date")
+        self.starting_read_date: datetime | None = kwargs.get("starting_read_date")
+        self.end_read_date: datetime | None = kwargs.get("end_read_date")
         self.reading_state: Book.ReadingState = kwargs.get(
             "reading_state", Book.ReadingState.UNREAD
         )
@@ -437,12 +437,16 @@ class Book:
             session.end_page = (
                 self.tot_pages
             )  # In case the session end page is higher than the book total pages count
-            self.end_read_date = f"{session.end_date.year}-{session.end_date.month}-{session.end_date.day}"
+            self.end_read_date = datetime(
+                session.end_date.year, session.end_date.month, session.end_date.day
+            )
             self.reading_state = Book.ReadingState.FINISHED
 
         elif self.reading_state == Book.ReadingState.UNREAD:
             self.read_pages += session.pages_read
-            self.starting_read_date = f"{session.end_date.year}-{session.end_date.month}-{session.end_date.day}"
+            self.starting_read_date = datetime(
+                session.end_date.year, session.end_date.month, session.end_date.day
+            )
             self.reading_state = Book.ReadingState.CURRENTLY_READING
 
         else:
