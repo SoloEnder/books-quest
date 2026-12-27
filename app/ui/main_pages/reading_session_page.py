@@ -1,4 +1,5 @@
 import logging
+from datetime import datetime
 
 from PySide6 import QtCore, QtGui, QtWidgets
 
@@ -142,12 +143,8 @@ class SessionsDetailsWindow(QtWidgets.QDialog):
         """
         self.calc_duration()
         session_data = self.get_session_data()
-        start_date = book_sys.ReadingSessionTime(
-            *session_data["start_date"], hour=0, minute=0
-        )
-        end_date = book_sys.ReadingSessionTime(
-            *session_data["start_date"], hour=0, minute=0
-        )
+        start_date = datetime(*session_data["start_date"])
+        end_date = datetime(*session_data["start_date"])
 
         reading_session = book_sys.ReadingSession(
             start_date,

@@ -7,7 +7,7 @@ from widgets_pagination_view.widgets_pagination_view import InPageWidget
 from app.src import api, book_sys
 from app.ui.components.reading_sessions_viewer import ReadingSessionsViewer
 from app.ui.main_pages import base_page
-from app.utils import images_tools, utils_funcs
+from app.utils import contexts, images_tools, utils_funcs
 
 logger = logging.getLogger(__name__)
 
@@ -111,11 +111,17 @@ class DetailedBookInfos(QtWidgets.QWidget):
             ),
             "starting_reading_date": (
                 self.langs.tr("book.infos.starting_read_date"),
-                self.book.starting_read_date,
+                self.book.starting_read_date.strftime(
+                    contexts.ISO_8601_DATE_FMT["date"]
+                )
+                if self.book.starting_read_date
+                else "N/A",
             ),
             "end_reading_date": (
                 self.langs.tr("book.infos.end_read_date"),
-                self.book.end_read_date,
+                self.book.end_read_date.strftime(contexts.ISO_8601_DATE_FMT["date"])
+                if self.book.end_read_date
+                else "N/A",
             ),
         }
         self.config_basic_infos_widgets()
