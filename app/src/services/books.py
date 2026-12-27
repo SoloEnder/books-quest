@@ -10,7 +10,7 @@ from PySide6 import QtWidgets
 
 from app.src import book_sys
 from app.src.services import qt_signals, res_files
-from app.utils import images_tools
+from app.utils import contexts, images_tools
 from app.utils.compat import BooksDataCompat
 
 
@@ -689,8 +689,20 @@ class BooksService:
 
             # -- Convert 'creation_date' attribut into a string --
             book_data["creation_date"] = book_data["creation_date"].strftime(
-                "%Y-%m-%d %H:%M:%S"
+                contexts.ISO_8601_DATE_FMT["date_time"]
             )
+
+            # -- Convert reading start/end date into strings --
+            if book_data["starting_read_date"]:
+                book_data["starting_read_date"] = book_data[
+                    "starting_read_date"
+                ].strftime(contexts.ISO_8601_DATE_FMT["date"])
+
+            if book_data["end_read_date"]:
+                book_data["end_read_date"] = book_data["end_read_date"].strftime(
+                    contexts.ISO_8601_DATE_FMT["date"]
+                )
+            # --------------------------------------------------
             book_data["parents_shelves_ids"] = []
 
             for shelf in book_data["parents_shelves"]:
@@ -737,12 +749,27 @@ class BooksService:
                 # -- Convert "creation_date" into a datetime object
                 if "creation_date" in book_data:
                     book_data["creation_date"] = datetime.strptime(
-                        book_data["creation_date"], "%Y-%m-%d %H:%M:%S"
+                        book_data["creation_date"],
+                        contexts.ISO_8601_DATE_FMT["date_time"],
                     )
 
                 book_data["reading_state"] = book_sys.Book.ReadingState[
                     book_data["reading_state"]
                 ]
+
+                # -- Convert reading start/end date into datetime objects --
+                if "starting_read_date" in book_data:
+                    book_data["starting_read_date"] = datetime.strptime(
+                        book_data["starting_read_date"],
+                        contexts.ISO_8601_DATE_FMT["date"],
+                    )
+
+                if "end_read_date" in book_data:
+                    book_data["end_read_date"] = datetime.strptime(
+                        book_data["end_read_date"],
+                        contexts.ISO_8601_DATE_FMT["date"],
+                    )
+                # ----------------------------------------------------------
 
                 # - The book read pages is the sum of all reading sessions read pages
                 # The line below prevent the 'read_pages' attr of a book from having a value
@@ -919,7 +946,7 @@ class BooksService:
             shelf_data = shelf.get_infos()
             shelf_data["id"] = str(shelf_data["id"])
             shelf_data["creation_date"] = shelf_data["creation_date"].strftime(
-                "%Y-%m-%d %H:%M:%S"
+                contexts.ISO_8601_DATE_FMT["date_time"]
             )  # Convert datetime object into a string
             shelf_data["books_ids"] = []
             shelf_data["parents_shelves_ids"] = [
@@ -957,7 +984,7 @@ class BooksService:
             # -- Convert creation_date into a datetime object --
             if "creation_date" in shelf_data:
                 shelf_data["creation_date"] = datetime.strptime(
-                    shelf_data["creation_date"], "%Y-%m-%d %H:%M:%S"
+                    shelf_data["creation_date"], contexts.ISO_8601_DATE_FMT["date_time"]
                 )
             books = list(
                 self.books_handler.convert_books_ids(
