@@ -9,6 +9,7 @@ from PIL.Image import Image
 from PySide6 import QtWidgets
 
 from app.src import book_sys
+from app.src.book_sys import Book, ReadingSession, Shelf
 from app.src.services import qt_signals, res_files
 from app.utils import contexts, images_tools
 from app.utils.compat import BooksDataCompat
@@ -28,7 +29,7 @@ class BooksService:
             BooksDataCompat()
         )  # A utility class that update books data
         self._default_metadata = {
-            "books": {"count": 0, "version": 3},
+            "books": {"count": 0, "version": 4},
             "shelves": {"count": 0, "version": 2},
             "metadata_version": 1,
         }  # Defauls values in case the default metadata load fails
@@ -78,8 +79,8 @@ class BooksService:
     def new_reading_session(
         self,
         book: book_sys.Book,
-        start_date: book_sys.ReadingSessionTime,
-        end_date: book_sys.ReadingSessionTime,
+        start_date: datetime,
+        end_date: datetime,
         duration: int,
         start_page: int = 0,
         end_page: int = 0,
@@ -627,6 +628,48 @@ class BooksService:
             )
             self.metadata = self._default_metadata
 
+    def _serialize_reading_sessions(self, book: Book) -> list[dict]:
+        """
+        Serialize non json serializable elements in the readings session of a Book, such as `datetime`
+        Return the result into a list of dict (each dict is the serialized data of a reading session)
+        """
+        data = []
+        for session in book.reading_sessions.values():
+            session_data = session.get_data()
+            session_data["start_date"] = session_data["start_date"].strftime(
+                contexts.ISO_8601_DATE_FMT["date"]
+            )
+            session_data["end_date"] = session_data["end_date"].strftime(
+                contexts.ISO_8601_DATE_FMT["date"]
+            )
+            data.append(session_data)
+
+        return data
+
+    def _deserialize_reading_sessions(
+        self, reading_sessions: list[dict]
+    ) -> list[ReadingSession]:
+        """
+        Deserialize a list of sessions data
+        Returns a list of `ReadingSession` objects made with `reading_session`
+        """
+        deserialized_data = []
+
+        for session_data in reading_sessions:
+            start_date = datetime.strptime(
+                session_data["start_date"], contexts.ISO_8601_DATE_FMT["date"]
+            )
+            end_date = datetime.strptime(
+                session_data["end_date"], contexts.ISO_8601_DATE_FMT["date"]
+            )
+            del session_data["start_date"]
+            del session_data["end_date"]
+            session = ReadingSession(
+                **session_data, start_date=start_date, end_date=end_date
+            )
+            deserialized_data.append(session)
+        return deserialized_data
+
     def load_books(self, custom_path: str | None = None) -> list[dict]:
         """
         Loads and return books data from a file.
@@ -714,9 +757,7 @@ class BooksService:
             book_data["reading_state"] = book.reading_state.value
 
             # Serialize reading sessions
-            book_data["reading_sessions"] = (
-                self.books_handler._serialize_reading_sessions(book)
-            )
+            book_data["reading_sessions"] = self._serialize_reading_sessions(book)
             book_data = self.books_handler._remove_empty_items(book_data)
             data.append(book_data)
 
@@ -778,10 +819,8 @@ class BooksService:
                 book_data["read_pages"] = 0
                 # If the books has reading sessions
                 if "reading_sessions" in book_data:
-                    book_data["reading_sessions"] = (
-                        self.books_handler._deserialize_reading_sessions(
-                            book_data["reading_sessions"]
-                        )
+                    book_data["reading_sessions"] = self._deserialize_reading_sessions(
+                        book_data["reading_sessions"]
                     )
                 self.new_book(**book_data)
 

@@ -6,6 +6,7 @@ import logging
 import operator
 import uuid
 from datetime import datetime
+from warnings import deprecated
 
 
 class BooksShelfExistsError(Exception):
@@ -399,8 +400,8 @@ class Book:
 
     def new_reading_session(
         self,
-        start_date: ReadingSessionTime,
-        end_date: ReadingSessionTime,
+        start_date: datetime,
+        end_date: datetime,
         duration: int,
         start_page: int = 0,
         end_page: int = 0,
@@ -786,40 +787,6 @@ class BooksHandler:
 
         return matches
 
-    def _serialize_reading_sessions(self, book: Book) -> list[dict]:
-        """
-        Serialize non json serializable elements in the readings session of a Book, such as `ReadingSessionTime`
-        Return the result into a list of dict (each dict is the serialized data of a reading session)
-        """
-        data = []
-        for session in book.reading_sessions.values():
-            session_data = session.get_data()
-            session_data["start_date"] = session_data["start_date"].get_data()
-            session_data["end_date"] = session_data["end_date"].get_data()
-            data.append(session_data)
-
-        return data
-
-    def _deserialize_reading_sessions(
-        self, reading_sessions: list[dict]
-    ) -> list[ReadingSession]:
-        """
-        Deserialize a list of sessions data
-        Returns a list of `ReadingSession` objects made with `reading_session`
-        """
-        deserialized_data = []
-
-        for session_data in reading_sessions:
-            start_date = ReadingSessionTime(*session_data["start_date"].values())
-            end_date = ReadingSessionTime(*session_data["end_date"].values())
-            del session_data["start_date"]
-            del session_data["end_date"]
-            session = ReadingSession(
-                **session_data, start_date=start_date, end_date=end_date
-            )
-            deserialized_data.append(session)
-        return deserialized_data
-
     def _remove_empty_items(
         self, data: dict, ignore_keys: list | None = None, ignore_int_float: bool = True
     ):
@@ -897,8 +864,8 @@ class BooksHandler:
 class ReadingSession:
     def __init__(
         self,
-        start_date: ReadingSessionTime,
-        end_date: ReadingSessionTime,
+        start_date: datetime,
+        end_date: datetime,
         duration: int,
         start_page: int = 0,
         end_page: int = 0,
@@ -950,25 +917,4 @@ class ReadingSession:
             "duration": self.duration,
             "start_page": self.start_page,
             "end_page": self.end_page,
-        }
-
-
-class ReadingSessionTime:
-    def __init__(self, year: int, month: int, day: int, hour: int, minute: int):
-        self.year = year
-        self.month = month
-        self.day = day
-        self.hour = hour
-        self.minute = minute
-
-    def get_data(self) -> dict:
-        """
-        Return the data of this ReadingSessionTime into a dictionnary
-        """
-        return {
-            "year": self.year,
-            "month": self.month,
-            "day": self.day,
-            "hour": self.hour,
-            "minute": self.minute,
         }
