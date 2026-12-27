@@ -787,40 +787,6 @@ class BooksHandler:
 
         return matches
 
-    def _serialize_reading_sessions(self, book: Book) -> list[dict]:
-        """
-        Serialize non json serializable elements in the readings session of a Book, such as `ReadingSessionTime`
-        Return the result into a list of dict (each dict is the serialized data of a reading session)
-        """
-        data = []
-        for session in book.reading_sessions.values():
-            session_data = session.get_data()
-            session_data["start_date"] = session_data["start_date"].get_data()
-            session_data["end_date"] = session_data["end_date"].get_data()
-            data.append(session_data)
-
-        return data
-
-    def _deserialize_reading_sessions(
-        self, reading_sessions: list[dict]
-    ) -> list[ReadingSession]:
-        """
-        Deserialize a list of sessions data
-        Returns a list of `ReadingSession` objects made with `reading_session`
-        """
-        deserialized_data = []
-
-        for session_data in reading_sessions:
-            start_date = ReadingSessionTime(*session_data["start_date"].values())
-            end_date = ReadingSessionTime(*session_data["end_date"].values())
-            del session_data["start_date"]
-            del session_data["end_date"]
-            session = ReadingSession(
-                **session_data, start_date=start_date, end_date=end_date
-            )
-            deserialized_data.append(session)
-        return deserialized_data
-
     def _remove_empty_items(
         self, data: dict, ignore_keys: list | None = None, ignore_int_float: bool = True
     ):

@@ -627,6 +627,40 @@ class BooksService:
             )
             self.metadata = self._default_metadata
 
+    def _serialize_reading_sessions(self, book: Book) -> list[dict]:
+        """
+        Serialize non json serializable elements in the readings session of a Book, such as `ReadingSessionTime`
+        Return the result into a list of dict (each dict is the serialized data of a reading session)
+        """
+        data = []
+        for session in book.reading_sessions.values():
+            session_data = session.get_data()
+            session_data["start_date"] = session_data["start_date"].get_data()
+            session_data["end_date"] = session_data["end_date"].get_data()
+            data.append(session_data)
+
+        return data
+
+    def _deserialize_reading_sessions(
+        self, reading_sessions: list[dict]
+    ) -> list[ReadingSession]:
+        """
+        Deserialize a list of sessions data
+        Returns a list of `ReadingSession` objects made with `reading_session`
+        """
+        deserialized_data = []
+
+        for session_data in reading_sessions:
+            start_date = ReadingSessionTime(*session_data["start_date"].values())
+            end_date = ReadingSessionTime(*session_data["end_date"].values())
+            del session_data["start_date"]
+            del session_data["end_date"]
+            session = ReadingSession(
+                **session_data, start_date=start_date, end_date=end_date
+            )
+            deserialized_data.append(session)
+        return deserialized_data
+
     def load_books(self, custom_path: str | None = None) -> list[dict]:
         """
         Loads and return books data from a file.
@@ -714,9 +748,7 @@ class BooksService:
             book_data["reading_state"] = book.reading_state.value
 
             # Serialize reading sessions
-            book_data["reading_sessions"] = (
-                self.books_handler._serialize_reading_sessions(book)
-            )
+            book_data["reading_sessions"] = self._serialize_reading_sessions(book)
             book_data = self.books_handler._remove_empty_items(book_data)
             data.append(book_data)
 
@@ -778,10 +810,8 @@ class BooksService:
                 book_data["read_pages"] = 0
                 # If the books has reading sessions
                 if "reading_sessions" in book_data:
-                    book_data["reading_sessions"] = (
-                        self.books_handler._deserialize_reading_sessions(
-                            book_data["reading_sessions"]
-                        )
+                    book_data["reading_sessions"] = self._deserialize_reading_sessions(
+                        book_data["reading_sessions"]
                     )
                 self.new_book(**book_data)
 
