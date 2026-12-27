@@ -844,7 +844,7 @@ class BooksService:
         metadata_books_count = metadata.get("count")
         books_data_count = len(books_data)
 
-        if metadata_books_count != books_data:
+        if metadata_books_count != books_data_count:
             self.logger.warning(
                 f"Books metadata declare books count = {metadata_books_count}, but {books_data_count} have been added !"
             )
