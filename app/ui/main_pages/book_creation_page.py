@@ -8,7 +8,7 @@ from PySide6 import QtCore, QtGui, QtWidgets
 
 from app.src import api, book_sys
 from app.ui.main_pages import base_page
-from app.utils import images_tools, utils_funcs
+from app.utils import contexts, images_tools, utils_funcs
 from app.utils.contexts import EditorMode
 
 
@@ -322,7 +322,10 @@ class BookCreationPage(base_page.BasePage):
             if self.book.starting_read_date:
                 starting_read_date_dt = QtCore.QDate()
                 starting_read_date_dt = starting_read_date_dt.fromString(
-                    self.book.starting_read_date, QtCore.Qt.DateFormat.ISODate
+                    self.book.starting_read_date.strftime(
+                        contexts.ISO_8601_DATE_FMT["date"]
+                    ),
+                    QtCore.Qt.DateFormat.ISODate,
                 )
 
             else:
@@ -331,7 +334,10 @@ class BookCreationPage(base_page.BasePage):
             if self.book.end_read_date:
                 end_read_date_dt = QtCore.QDate()
                 end_read_date_dt = end_read_date_dt.fromString(
-                    self.book.end_read_date, QtCore.Qt.DateFormat.ISODate
+                    self.book.end_read_date.strftime(
+                        contexts.ISO_8601_DATE_FMT["date"]
+                    ),
+                    QtCore.Qt.DateFormat.ISODate,
                 )
 
             else:
