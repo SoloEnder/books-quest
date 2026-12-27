@@ -6,6 +6,7 @@ import logging
 import operator
 import uuid
 from datetime import datetime
+from warnings import deprecated
 
 
 class BooksShelfExistsError(Exception):
@@ -399,8 +400,8 @@ class Book:
 
     def new_reading_session(
         self,
-        start_date: ReadingSessionTime,
-        end_date: ReadingSessionTime,
+        start_date: datetime,
+        end_date: datetime,
         duration: int,
         start_page: int = 0,
         end_page: int = 0,
@@ -897,8 +898,8 @@ class BooksHandler:
 class ReadingSession:
     def __init__(
         self,
-        start_date: ReadingSessionTime,
-        end_date: ReadingSessionTime,
+        start_date: datetime,
+        end_date: datetime,
         duration: int,
         start_page: int = 0,
         end_page: int = 0,
