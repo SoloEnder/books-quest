@@ -918,24 +918,3 @@ class ReadingSession:
             "start_page": self.start_page,
             "end_page": self.end_page,
         }
-
-
-class ReadingSessionTime:
-    def __init__(self, year: int, month: int, day: int, hour: int, minute: int):
-        self.year = year
-        self.month = month
-        self.day = day
-        self.hour = hour
-        self.minute = minute
-
-    def get_data(self) -> dict:
-        """
-        Return the data of this ReadingSessionTime into a dictionnary
-        """
-        return {
-            "year": self.year,
-            "month": self.month,
-            "day": self.day,
-            "hour": self.hour,
-            "minute": self.minute,
-        }
