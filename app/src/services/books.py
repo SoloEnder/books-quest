@@ -29,7 +29,7 @@ class BooksService:
             BooksDataCompat()
         )  # A utility class that update books data
         self._default_metadata = {
-            "books": {"count": 0, "version": 3},
+            "books": {"count": 0, "version": 4},
             "shelves": {"count": 0, "version": 2},
             "metadata_version": 1,
         }  # Defauls values in case the default metadata load fails
@@ -79,8 +79,8 @@ class BooksService:
     def new_reading_session(
         self,
         book: book_sys.Book,
-        start_date: book_sys.ReadingSessionTime,
-        end_date: book_sys.ReadingSessionTime,
+        start_date: datetime,
+        end_date: datetime,
         duration: int,
         start_page: int = 0,
         end_page: int = 0,
