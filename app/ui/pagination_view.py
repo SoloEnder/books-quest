@@ -1,0 +1,222 @@
+"""
+This module contains the code for the PaginationView system
+
+Classes
+-------
+- PaginationView: the pagination view handler
+- PagesViewer: a widget used by PaginationView to display the widgets
+- PagesBrowser: a widget used by the PageinationView to display the pages selector
+"""
+
+import widgets_pagination_view
+from PySide6 import QtWidgets
+
+
+class PaginationView(QtWidgets.QWidget):
+    def __init__(
+        self, widget_creator, max_widgets_count: int, widgets_per_page: int = 10
+    ):
+        """
+        This class is intended to show widgets in a "page" system.
+        Every pages display a certain numbers of widgets, and new pages (and the widgets on them)
+        are created ONLY when they are needed.
+        Every widget has a
+
+        Parameters
+        ----------
+        - widget_creator(func): a function that will be called every time a new widget must be created, the index attribuated to the widget is passed as first argument
+        - item_per_page(int): the maximum amount of widget each page should display
+        """
+        super().__init__()
+        self.widgets_creator = widget_creator
+        self.max_widgets_count = max_widgets_count
+        self._widgets_per_page = widgets_per_page
+        self._widgets: dict[int, QtWidgets.QWidget | None] = {
+            position: None for position in range(self.max_widgets_count)
+        }
+
+        self._currently_displayed_widgets = {}
+        self._current_page: int = -1
+
+        self.lyt = QtWidgets.QVBoxLayout(self)
+
+        self.pages_viewer = PagesViewer()
+        self.pages_browser = PagesBrowser(self.get_pages_count(), self.set_current_page)
+        self.lyt.addWidget(self.pages_viewer)
+        self.lyt.addWidget(self.pages_browser)
+
+    @property
+    def widgets_per_page(self) -> int:
+        """
+        Returns the current amnount of widgets displayed on each pages
+        """
+        return self._widgets_per_page
+
+    @property
+    def currently_displayed_widgets(self) -> dict[int, QtWidgets.QWidget]:
+        return self.currently_displayed_widgets.copy()
+
+    def set_current_page(self, page_index: int):
+        """
+        Set the current page to `page_index`.
+        If there is no page at this index, a new one is created
+        """
+        if not self.valid_page_index(page_index):
+            raise OutOfRangePageError(page_index)
+
+        self.detach_current_page()
+        if page_index == 0:
+            for i in range(self.widgets_per_page):
+                widget = self.widgets_creator(i)
+                self.lyt.addWidget(widget)
+                self._widgets[i] = widget
+                self._currently_displayed_widgets[i] = widgets_pagination_view
+
+        else:
+            for i in range(
+                (page_index - 1) * self.widgets_per_page,
+                page_index * self.widgets_per_page,
+            ):
+                widget = self.widgets_creator(i)
+                self.lyt.addWidget(widget)
+                self._widgets[i] = widget
+                self._currently_displayed_widgets[i] = widgets_pagination_view
+        widget = self.widgets_creator(page_index)
+
+    def detach_current_page(self):
+        """
+        Removes the currently displayed page's widgets from the layout
+        """
+        for widget in self.currently_displayed_widgets.values():
+            self.lyt.removeWidget(widget)
+        self._currently_displayed_widgets.clear()
+        self._current_page = -1
+
+    def get_widget(self, position: int) -> QtWidgets.QWidget | None:
+        """
+        Returns the widget (if there is one) placed at `position`.
+        If there is not a widget there, returns None
+
+        Exceptions
+        ----------
+        OutOfRangePositionError: if the position exceed the available positions
+        """
+        if not self.valid_position(position):
+            raise OutOfRangePositionError(position)
+
+        return self._widgets[position]
+
+    def valid_position(self, position: int) -> bool:
+        """
+        Check if a widget can be placed at `position`
+
+        Parameters
+        ----------
+        - position(int): the position to check
+
+        Returns
+        -------
+        - bool: whether a widget can be placed at this position or not
+        """
+        return position < self.max_widgets_count
+
+    def valid_page_index(self, page_index: int):
+        pages_count = self.get_pages_count()
+        return page_index + 1 < pages_count
+
+    def get_pages_count(self) -> int:
+        """
+        Get the total amount of pages
+        """
+        pages_count = self.max_widgets_count // self.widgets_per_page
+        rest = self.max_widgets_count % self.widgets_per_page
+        if rest:
+            pages_count += 1
+        return pages_count
+
+
+class PagesViewer(QtWidgets.QWidget):
+    """
+    This Widget display the widgets held by PaginationView class
+    """
+
+    def __init__(self):
+        super().__init__(self)
+        self.lyt = QtWidgets.QVBoxLayout()
+
+
+class PagesBrowser(QtWidgets.QWidget):
+    def __init__(self, pages_count: int, callable):
+        """
+        A little widgets displaying a pages browser
+        It's intended to be used by PaginationView
+        Each page has it's own button, with the page index (+1, to avoid having a page button '0')
+
+        Parameters
+        ----------
+        - pages_count(int): the amount of pages
+        - callable(func): the function that will be called when a page button is clicked. Should be the PaginationView page switch method
+        """
+        super().__init__(self)
+        self._pages_count = pages_count
+        self._pages_buttons = []
+        self._callable = callable
+        self.lyt = QtWidgets.QHBoxLayout()
+        self.gen_buttons()
+
+    @property
+    def pages_count(self):
+        return self._pages_count
+
+    @pages_count.setter
+    def pages_count(self, value: int):
+        self.pages_count = value
+        self.gen_buttons()
+
+    @property
+    def callable(self):
+        return self._callable
+
+    @callable.setter
+    def callable(self):
+        self.callable = callable
+        self.gen_buttons()
+
+    def _remove_buttons(self):
+        """
+        Clear the pages buttons layout
+        """
+        for button in self._pages_buttons:
+            self.lyt.removeWidget(button)
+
+        self._pages_buttons.clear()
+
+    def gen_buttons(self):
+        """
+        Clear the layout and create new pages buttons
+        """
+        self._remove_buttons()
+        for i in range(self.pages_count):
+            button = QtWidgets.QPushButton(str(i + 1))
+            if callable:
+                button.clicked.connect(lambda index=i: self.callable(index))
+            self.lyt.addWidget(button)
+            self._pages_buttons.append(button)
+
+
+class OutOfRangePositionError(Exception):
+    """
+    Commonly raised when trying to get/place a widget at a position out of range of the maximum positions availables
+    """
+
+    def __init__(self, position: int):
+        super().__init__(f"Widget position {position} is out of range !")
+
+
+class OutOfRangePageError(Exception):
+    """
+    Commonly raised when trying to get/place a page at a position out of range of the maximum positions availables
+    """
+
+    def __init__(self, page_index: int):
+        super().__init__(f"Page at index {page_index} is out of range !")
