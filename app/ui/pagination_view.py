@@ -54,7 +54,7 @@ class PaginationView(QtWidgets.QWidget):
 
     @property
     def currently_displayed_widgets(self) -> dict[int, QtWidgets.QWidget]:
-        return self.currently_displayed_widgets.copy()
+        return self._currently_displayed_widgets.copy()
 
     def set_current_page(self, page_index: int):
         """
@@ -122,6 +122,7 @@ class PaginationView(QtWidgets.QWidget):
 
     def valid_page_index(self, page_index: int):
         pages_count = self.get_pages_count()
+        print(pages_count)
         return page_index + 1 < pages_count
 
     def get_pages_count(self) -> int:
@@ -129,9 +130,11 @@ class PaginationView(QtWidgets.QWidget):
         Get the total amount of pages
         """
         pages_count = self.max_widgets_count // self.widgets_per_page
+        print(f"{self.max_widgets_count=}, {self.widgets_per_page=}")
         rest = self.max_widgets_count % self.widgets_per_page
         if rest:
             pages_count += 1
+        print(pages_count)
         return pages_count
 
 
