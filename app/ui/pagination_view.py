@@ -141,7 +141,7 @@ class PagesViewer(QtWidgets.QWidget):
     """
 
     def __init__(self):
-        super().__init__(self)
+        super().__init__()
         self.lyt = QtWidgets.QVBoxLayout()
 
 
@@ -157,7 +157,7 @@ class PagesBrowser(QtWidgets.QWidget):
         - pages_count(int): the amount of pages
         - callable(func): the function that will be called when a page button is clicked. Should be the PaginationView page switch method
         """
-        super().__init__(self)
+        super().__init__()
         self._pages_count = pages_count
         self._pages_buttons = []
         self._callable = callable
