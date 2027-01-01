@@ -118,7 +118,7 @@ class PaginationView(QtWidgets.QWidget):
         if page_index == 0:
             for i in range(self.widgets_per_page):
                 widget = self.widgets_creator(i)
-                self.lyt.addWidget(widget)
+                self.pages_browser.lyt.addWidget(widget)
                 self._widgets[i] = widget
                 self._currently_displayed_widgets[i] = widget
 
@@ -128,7 +128,7 @@ class PaginationView(QtWidgets.QWidget):
                 page_index * self.widgets_per_page,
             ):
                 widget = self.widgets_creator(i)
-                self.lyt.addWidget(widget)
+                self.pages_browser.lyt.addWidget(widget)
                 self._widgets[i] = widget
                 self._currently_displayed_widgets[i] = widget
         widget = self.widgets_creator(page_index)
@@ -142,7 +142,7 @@ class PaginationView(QtWidgets.QWidget):
             f"Detaching currently displayed page (page index={self._current_page})"
         )
         for widget in self.currently_displayed_widgets.values():
-            self.lyt.removeWidget(widget)
+            self.pages_viewer.lyt.removeWidget(widget)
         self.logger.debug(
             f"Removed {len(self._currently_displayed_widgets)} widgets from layout"
         )
