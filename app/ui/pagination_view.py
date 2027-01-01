@@ -8,24 +8,36 @@ Classes
 - PagesBrowser: a widget used by the PageinationView to display the pages selector
 """
 
-import widgets_pagination_view
 from PySide6 import QtWidgets
 
 
 class PaginationView(QtWidgets.QWidget):
+    """
+    Display widgets in pages\n
+    Each pages can display a specific number of widgets\n
+    To navigate between the page, a layout containing a button with the page number for every pages is displayed at the bottom\n
+    The pages (and the widgets on them) are created the first time they are displayed (e.g. the first time the user go on them)\n
+
+    Attributes
+    ---------
+    - widget_creator(func): a function that will be called every time a new widget must be created, the index attribuated to the widget is passed as first argument
+    - max_widgets_count(int): the total numbers of widgets that this widget can show. used in combination to `widgets_per_page` to get the number of pages.
+    - widgets_per_page(int): the maximum amount of widget each page should display
+    - currently_displayed_widgets(dict[int, QWidget]): the widgets currently displayed, the keys are their indexes
+    - pages_viewer(PagesViewer): the widget that displays the pages and ther widgets
+    - pages_browser(PagesBrowser): a widget that show an horizontal list of buttons to navigate between the pages
+    - lyt(QVBoxLayout): the layout of this widget, where all the child widgets are displayed
+    """
+
     def __init__(
         self, widget_creator, max_widgets_count: int, widgets_per_page: int = 10
     ):
         """
-        This class is intended to show widgets in a "page" system.
-        Every pages display a certain numbers of widgets, and new pages (and the widgets on them)
-        are created ONLY when they are needed.
-        Every widget has a
-
         Parameters
         ----------
         - widget_creator(func): a function that will be called every time a new widget must be created, the index attribuated to the widget is passed as first argument
-        - item_per_page(int): the maximum amount of widget each page should display
+        - max_widgets_count(int): the total numbers of widgets that this widget can show. used in combination to `widgets_per_page` to get the number of pages.
+        - widgets_per_page(int): the maximum amount of widget each page should display
         """
         super().__init__()
         self.widgets_creator = widget_creator
@@ -58,7 +70,7 @@ class PaginationView(QtWidgets.QWidget):
 
     def set_current_page(self, page_index: int):
         """
-        Set the current page to `page_index`.
+        Set the current page to `page_index`
         If there is no page at this index, a new one is created
         """
         if not self.valid_page_index(page_index):
@@ -70,7 +82,7 @@ class PaginationView(QtWidgets.QWidget):
                 widget = self.widgets_creator(i)
                 self.lyt.addWidget(widget)
                 self._widgets[i] = widget
-                self._currently_displayed_widgets[i] = widgets_pagination_view
+                self._currently_displayed_widgets[i] = widget
 
         else:
             for i in range(
@@ -80,12 +92,13 @@ class PaginationView(QtWidgets.QWidget):
                 widget = self.widgets_creator(i)
                 self.lyt.addWidget(widget)
                 self._widgets[i] = widget
-                self._currently_displayed_widgets[i] = widgets_pagination_view
+                self._currently_displayed_widgets[i] = widget
         widget = self.widgets_creator(page_index)
 
     def detach_current_page(self):
         """
-        Removes the currently displayed page's widgets from the layout
+        Removes the currently displayed page
+        Does NOT delete the page's widgets !
         """
         for widget in self.currently_displayed_widgets.values():
             self.lyt.removeWidget(widget)
@@ -140,7 +153,11 @@ class PaginationView(QtWidgets.QWidget):
 
 class PagesViewer(QtWidgets.QWidget):
     """
-    This Widget display the widgets held by PaginationView class
+    This widget is used by PaginationView class to display the pages and their widgets
+
+    Attributes
+    ----------
+    - lyt(QVBoxLayout): the layout of this widget
     """
 
     def __init__(self):
@@ -149,22 +166,34 @@ class PagesViewer(QtWidgets.QWidget):
 
 
 class PagesBrowser(QtWidgets.QWidget):
+    """
+    A QWidget used by PaginationView class to show a page browser\n
+    Every page has an attribuated button, and clicking on this button show the page.
+
+    Attributes
+    ----------
+    - pages_count(int): the numbers of pages
+    - callable(func): the function that will be called when a page button is clicked. Should be the PaginationView page switching method
+    - lyt(QHBoxLayout): the layout of this widget
+
+    Methods
+    -------
+    - gen_buttons(self):
+        Clear the layout, remove the previous buttons and create new ones
+    """
+
     def __init__(self, pages_count: int, callable):
         """
-        A little widgets displaying a pages browser
-        It's intended to be used by PaginationView
-        Each page has it's own button, with the page index (+1, to avoid having a page button '0')
-
         Parameters
         ----------
         - pages_count(int): the amount of pages
-        - callable(func): the function that will be called when a page button is clicked. Should be the PaginationView page switch method
+        - callable(func): the function that will be called when a page button is clicked. Should be the PaginationView page switching method
         """
         super().__init__()
         self._pages_count = pages_count
         self._pages_buttons = []
         self._callable = callable
-        self.lyt = QtWidgets.QHBoxLayout()
+        self.lyt = QtWidgets.QHBoxLayout(self)
         self.gen_buttons()
 
     @property
