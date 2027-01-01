@@ -91,6 +91,20 @@ class PaginationView(QtWidgets.QWidget):
     def currently_displayed_widgets(self) -> dict[int, QtWidgets.QWidget]:
         return self._currently_displayed_widgets.copy()
 
+    def reset_widgets(self):
+        """
+        Delete all the widgets, but keep data such as max widgets count, widgets per pages
+        Remove the currently displayed page too
+        """
+        self.detach_current_page()
+        for index, widget in self._widgets.copy().items():
+            if widget != None:
+                widget.deleteLater()
+            self._widgets[index] = None
+
+        self._widgets.clear()
+        self.pages_browser.pages_count = 0
+
     def set_current_page(self, page_index: int):
         """
         Set the current page to `page_index`
