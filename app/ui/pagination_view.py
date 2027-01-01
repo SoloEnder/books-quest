@@ -295,7 +295,7 @@ class PagesBrowser(QtWidgets.QWidget):
         for i in range(self.pages_count):
             button = QtWidgets.QPushButton(str(i) if self.start_at_zero else str(i + 1))
             if callable:
-                button.clicked.connect(lambda index=i: self.callable(index))
+                button.clicked.connect(lambda checked, index=i: self.callable(index))
             self.lyt.addWidget(button)
             self._pages_buttons.append(button)
 
