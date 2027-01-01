@@ -22,14 +22,23 @@ class PaginationView(QtWidgets.QWidget):
 
     Attributes
     ---------
-    - widget_creator(func): a function that will be called every time a new widget must be created, the index attribuated to the widget is passed as first argument
-    - max_widgets_count(int): the total numbers of widgets that this widget can show. used in combination to `widgets_per_page` to get the number of pages.
-    - widgets_per_page(int): the maximum amount of widget each page should display
-    - currently_displayed_widgets(dict[int, QWidget]): the widgets currently displayed, the keys are their indexes
-    - pages_viewer(PagesViewer): the widget that displays the pages and ther widgets
-    - pages_browser(PagesBrowser): a widget that show an horizontal list of buttons to navigate between the pages
-    - lyt(QVBoxLayout): the layout of this widget, where all the child widgets are displayed
-    - logger(logging.Logger): the logger
+    - widget_creator(func):
+        a function that will be called every time a new widget must be created, the index attribuated to the widget is passed as first argument
+    - max_widgets_count(int):
+        the total numbers of widgets that this widget can show. used in combination to `widgets_per_page` to get the number of pages.
+    - widgets_per_page(int):
+        the maximum amount of widget each page should display, changing the value of this property will
+        refresh the currently displayed page
+    - currently_displayed_widgets(dict[int, QWidget]):
+        the widgets currently displayed, the keys are their indexes
+    - pages_viewer(PagesViewer):
+        the widget that displays the pages and ther widgets
+    - pages_browser(PagesBrowser):
+        a widget that show an horizontal list of buttons to navigate between the pages
+    - lyt(QVBoxLayout):
+        the layout of this widget, where all the child widgets are displayed
+    - logger(logging.Logger):
+        the logger
     """
 
     def __init__(
@@ -67,6 +76,16 @@ class PaginationView(QtWidgets.QWidget):
         Returns the current amnount of widgets displayed on each pages
         """
         return self._widgets_per_page
+
+    @widgets_per_page.setter
+    def widgets_per_page(self, value: int):
+        old_value = self._widgets_per_page
+        self._widgets_per_page = value
+
+        if old_value != value and self._current_page > -1:
+            # Need to place the widgets on the current page one more time to apply change
+            self.set_current_page(self._current_page)
+            self.pages_browser.pages_count = self.get_pages_count()
 
     @property
     def currently_displayed_widgets(self) -> dict[int, QtWidgets.QWidget]:
