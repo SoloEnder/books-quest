@@ -172,8 +172,12 @@ class PagesBrowser(QtWidgets.QWidget):
 
     Attributes
     ----------
-    - pages_count(int): the numbers of pages
-    - callable(func): the function that will be called when a page button is clicked. Should be the PaginationView page switching method
+    - pages_count(int):
+        the numbers of pages. changing the value of this property will refresh the widget
+    - callable(func):
+        the function that will be called when a page button is clicked. Should be the PaginationView page switching method, changing the value of this property will refresh the widget
+    - start_at_zero(bool):
+        whether to start pages numbers at 0 instead of 1, changing the value of this property will refresh the widget
     - lyt(QHBoxLayout): the layout of this widget
 
     Methods
@@ -182,17 +186,22 @@ class PagesBrowser(QtWidgets.QWidget):
         Clear the layout, remove the previous buttons and create new ones
     """
 
-    def __init__(self, pages_count: int, callable):
+    def __init__(self, pages_count: int, callable, start_at_zero: bool = False):
         """
         Parameters
         ----------
-        - pages_count(int): the amount of pages
-        - callable(func): the function that will be called when a page button is clicked. Should be the PaginationView page switching method
+        - pages_count(int):
+            the amount of pages
+        - callable(func):
+            the function that will be called when a page button is clicked. Should be the PaginationView page switching method
+        - start_at_zero(bool=False):
+            whether to start pages numbers at 0 instead of 1
         """
         super().__init__()
         self._pages_count = pages_count
         self._pages_buttons = []
         self._callable = callable
+        self._start_at_zero = start_at_zero
         self.lyt = QtWidgets.QHBoxLayout(self)
         self.gen_buttons()
 
@@ -214,6 +223,15 @@ class PagesBrowser(QtWidgets.QWidget):
         self.callable = callable
         self.gen_buttons()
 
+    @property
+    def start_at_zero(self) -> bool:
+        return self._start_at_zero
+
+    @start_at_zero.setter
+    def start_at_zero(self, value: bool):
+        self.start_at_zero = value
+        self.gen_buttons()
+
     def _remove_buttons(self):
         """
         Clear the pages buttons layout
@@ -225,11 +243,11 @@ class PagesBrowser(QtWidgets.QWidget):
 
     def gen_buttons(self):
         """
-        Clear the layout and create new pages buttons
+        Clear the layout and create new pages buttons.
         """
         self._remove_buttons()
         for i in range(self.pages_count):
-            button = QtWidgets.QPushButton(str(i + 1))
+            button = QtWidgets.QPushButton(str(i) if self.start_at_zero else str(i + 1))
             if callable:
                 button.clicked.connect(lambda index=i: self.callable(index))
             self.lyt.addWidget(button)
