@@ -8,7 +8,7 @@ Classes
 - PagesBrowser: a widget used by the PageinationView to display the pages selector
 """
 
-from logging import getLogger
+import logging
 
 from PySide6 import QtWidgets
 
@@ -59,7 +59,7 @@ class PaginationView(QtWidgets.QWidget):
             position: None for position in range(self.max_widgets_count)
         }
 
-        self.logger = getLogger(" - PaginationView")
+        self.logger = logging.getLogger(__name__ + " - PaginationView")
         self._currently_displayed_widgets = {}
         self._current_page: int = -1
 
@@ -144,7 +144,7 @@ class PaginationView(QtWidgets.QWidget):
         for widget in self.currently_displayed_widgets.values():
             self.lyt.removeWidget(widget)
         self.logger.debug(
-            f"Removed {len(self._currently_displayed_widgets)} from layout"
+            f"Removed {len(self._currently_displayed_widgets)} widgets from layout"
         )
         self._currently_displayed_widgets.clear()
         self._current_page = -1
@@ -179,7 +179,6 @@ class PaginationView(QtWidgets.QWidget):
 
     def valid_page_index(self, page_index: int):
         pages_count = self.get_pages_count()
-        print(pages_count)
         return page_index + 1 < pages_count
 
     def get_pages_count(self) -> int:
@@ -187,11 +186,9 @@ class PaginationView(QtWidgets.QWidget):
         Get the total amount of pages
         """
         pages_count = self.max_widgets_count // self.widgets_per_page
-        print(f"{self.max_widgets_count=}, {self.widgets_per_page=}")
         rest = self.max_widgets_count % self.widgets_per_page
         if rest:
             pages_count += 1
-        print(pages_count)
         return pages_count
 
 
@@ -249,7 +246,7 @@ class PagesBrowser(QtWidgets.QWidget):
         self._callable = callable
         self._start_at_zero = start_at_zero
 
-        self.logger = getLogger(" - PaginationView - PagesBrowser")
+        self.logger = logging.getLogger(__name__ + " - PaginationView - PagesBrowser")
         self.lyt = QtWidgets.QHBoxLayout(self)
         self.gen_buttons()
 
