@@ -8,6 +8,8 @@ Classes
 - PagesBrowser: a widget used by the PageinationView to display the pages selector
 """
 
+from logging import getLogger
+
 from PySide6 import QtWidgets
 
 
@@ -27,6 +29,7 @@ class PaginationView(QtWidgets.QWidget):
     - pages_viewer(PagesViewer): the widget that displays the pages and ther widgets
     - pages_browser(PagesBrowser): a widget that show an horizontal list of buttons to navigate between the pages
     - lyt(QVBoxLayout): the layout of this widget, where all the child widgets are displayed
+    - logger(logging.Logger): the logger
     """
 
     def __init__(
@@ -47,6 +50,7 @@ class PaginationView(QtWidgets.QWidget):
             position: None for position in range(self.max_widgets_count)
         }
 
+        self.logger = getLogger(" - PaginationView")
         self._currently_displayed_widgets = {}
         self._current_page: int = -1
 
@@ -76,6 +80,7 @@ class PaginationView(QtWidgets.QWidget):
         if not self.valid_page_index(page_index):
             raise OutOfRangePageError(page_index)
 
+        self.logger.debug(f"Setting current page to index {page_index}")
         self.detach_current_page()
         if page_index == 0:
             for i in range(self.widgets_per_page):
@@ -100,8 +105,14 @@ class PaginationView(QtWidgets.QWidget):
         Removes the currently displayed page
         Does NOT delete the page's widgets !
         """
+        self.logger.debug(
+            f"Detaching currently displayed page (page index={self._current_page})"
+        )
         for widget in self.currently_displayed_widgets.values():
             self.lyt.removeWidget(widget)
+        self.logger.debug(
+            f"Removed {len(self._currently_displayed_widgets)} from layout"
+        )
         self._currently_displayed_widgets.clear()
         self._current_page = -1
 
@@ -179,6 +190,8 @@ class PagesBrowser(QtWidgets.QWidget):
     - start_at_zero(bool):
         whether to start pages numbers at 0 instead of 1, changing the value of this property will refresh the widget
     - lyt(QHBoxLayout): the layout of this widget
+    - logger(logging.Logger):
+        the logger
 
     Methods
     -------
@@ -202,6 +215,8 @@ class PagesBrowser(QtWidgets.QWidget):
         self._pages_buttons = []
         self._callable = callable
         self._start_at_zero = start_at_zero
+
+        self.logger = getLogger(" - PaginationView - PagesBrowser")
         self.lyt = QtWidgets.QHBoxLayout(self)
         self.gen_buttons()
 
@@ -238,13 +253,14 @@ class PagesBrowser(QtWidgets.QWidget):
         """
         for button in self._pages_buttons:
             self.lyt.removeWidget(button)
-
+        self.logger.debug(f"Removed {len(self._pages_buttons)} buttons from layout !")
         self._pages_buttons.clear()
 
     def gen_buttons(self):
         """
         Clear the layout and create new pages buttons.
         """
+        self.logger.debug("Removing existing buttons and generating new ones...")
         self._remove_buttons()
         for i in range(self.pages_count):
             button = QtWidgets.QPushButton(str(i) if self.start_at_zero else str(i + 1))
